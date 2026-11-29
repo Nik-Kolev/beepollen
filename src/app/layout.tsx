@@ -1,17 +1,18 @@
 import type { Metadata } from "next";
 
 import { FONT_VARIABLES } from "@/app/fonts";
-import { SITE_URL } from "@/lib/site";
+import { OPEN_GRAPH, SHOP_NAME, SITE_URL } from "@/lib/site";
 
 import "./globals.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Пчелни продукти Д & Н Димитрови",
-    template: "%s | Пчелни продукти Д & Н Димитрови",
+    default: SHOP_NAME,
+    template: `%s | ${SHOP_NAME}`,
   },
   description: "Lorem ipsum dolor sit amet, consectetur adipiscing elit.",
+  openGraph: OPEN_GRAPH,
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -357,6 +357,11 @@ Metadata inheritance is shallow and per top-level key: a page that omits
 `alternates` inherits its parent's canonical and so declares itself a duplicate
 of it. Every page-level `generateMetadata` sets its own.
 
+`OPEN_GRAPH` in `src/lib/site.ts` is the root layout's `openGraph`, and a page
+that sets its own spreads it first: the key replaces the parent's whole object,
+share image and site name included. `public/og-image.jpg` carries the emblem
+and wordmark over the owner's photo, so a redrawn emblem means a new image.
+
 `app/sitemap.ts` lists `/`, every published product, `/terms`, `/privacy`,
 `/cookies` and `/legal-guarantee`, and `app/robots.ts` keeps crawlers out of
 `/admin` only. `/cart` and `/checkout`

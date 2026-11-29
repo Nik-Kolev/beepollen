@@ -26,19 +26,21 @@ drops it and sets `AUTH_URL` to its own origin.
 
 The rest of `.env`:
 
-| Variable                        | Does                                                                                                                                                |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ORDERING_OPEN`                 | Only `"true"` accepts orders; anything else shows the shop only; rebuild after changing it                                                          |
-| `RESEND_API_KEY`                | Sends the emails through Resend; left empty, nothing is sent                                                                                        |
-| `RESEND_WEBHOOK_SECRET`         | Signing secret of the Resend webhook at `POST /api/webhooks/resend`; empty, every call is refused                                                   |
-| `EMAIL_FROM`                    | Sender address; empty uses Resend's test sender, which delivers only to the Resend account's own address                                            |
-| `EMAIL_REPLY_TO`                | Where replies go; required once `RESEND_API_KEY` is set                                                                                             |
-| `OWNER_EMAIL`                   | Receives a notice for every new order and every withdrawal                                                                                          |
-| `EMAIL_TOKEN_SECRET`            | Signs the unsubscribe link; at least 32 characters; empty, no such link is sent and none opens                                                      |
-| `REVALIDATE_SECRET`             | Bearer secret for `POST /api/revalidate`; at least 32 characters; empty, every call is refused                                                      |
-| `NEXT_PUBLIC_GA_MEASUREMENT_ID` | Google Analytics, after cookie consent; read at build time                                                                                          |
-| `GA_PROPERTY_ID`                | The GA4 property's number, read by the admin's „Статистика“; its reporting time zone must be Europe/Sofia; empty, the page says GA is not connected |
-| `GA_SERVICE_ACCOUNT_KEY`        | A service account's JSON key, base64 on one line (`base64 -w0 key.json`), with Viewer on that property                                              |
+| Variable                        | Does                                                                                                                                                 |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ORDERING_OPEN`                 | Only `"true"` accepts orders; anything else shows the shop only; rebuild after changing it                                                           |
+| `RESEND_API_KEY`                | Sends the emails through Resend; left empty, nothing is sent                                                                                         |
+| `RESEND_WEBHOOK_SECRET`         | Signing secret of the Resend webhook at `POST /api/webhooks/resend`; empty, every call is refused                                                    |
+| `EMAIL_FROM`                    | Sender address; empty uses Resend's test sender, which delivers only to the Resend account's own address                                             |
+| `EMAIL_REPLY_TO`                | Where replies go; required once `RESEND_API_KEY` is set                                                                                              |
+| `OWNER_EMAIL`                   | Receives a notice for every new order and every withdrawal                                                                                           |
+| `EMAIL_TOKEN_SECRET`            | Signs the unsubscribe link; at least 32 characters; empty, no such link is sent and none opens                                                       |
+| `REVALIDATE_SECRET`             | Bearer secret for `POST /api/revalidate`; at least 32 characters; empty, every call is refused                                                       |
+| `NEXT_PUBLIC_GA_MEASUREMENT_ID` | Google Analytics, after cookie consent; read at build time                                                                                           |
+| `GA_PROPERTY_ID`                | The GA4 property's number, read by the admin's „Статистика“; its reporting time zone must be Europe/Sofia; empty, the page says GA is not connected  |
+| `GA_SERVICE_ACCOUNT_KEY`        | A service account's JSON key, base64 on one line (`base64 -w0 key.json`), with Viewer on that property                                               |
+| `B2_KEY_ID`                     | A Backblaze B2 application key's ID, restricted to the backup bucket; with the next one, `db:backup` uploads each new copy; empty, it keeps it local |
+| `B2_APPLICATION_KEY`            | That key's secret                                                                                                                                    |
 
 ### With Docker
 
@@ -154,6 +156,7 @@ runs out.
 | `npm run db:fresh`         | Reset, then seed                          |
 | `npm run db:sample-orders` | Sample orders in each status, subscribers |
 | `npm run db:backup`        | Checked, dated copy; prunes old ones      |
+| `npm run email:count`      | Emails sent in the last 24 hours          |
 | `npm run econt:sync`       | Refresh the Econt office list             |
 | `npm run customer:erase`   | Strip one customer's personal data        |
 | `npm run test:unit`        | Unit tests, own throwaway DB              |

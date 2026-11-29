@@ -362,6 +362,10 @@ that sets its own spreads it first: the key replaces the parent's whole object,
 share image and site name included. `public/og-image.jpg` carries the emblem
 and wordmark over the owner's photo, so a redrawn emblem means a new image.
 
+`src/app/favicon.ico` and `icon.svg` are the header's `Bee` with its halo,
+tilted 12° up, and `apple-icon.png` is `OwnerEmblem` on the header's ground —
+rendered from those components, so a redrawn bee or emblem means new icons.
+
 `app/sitemap.ts` lists `/`, every published product, `/terms`, `/privacy`,
 `/cookies` and `/legal-guarantee`, and `app/robots.ts` keeps crawlers out of
 `/admin` only. `/cart` and `/checkout`

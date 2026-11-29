@@ -1,4 +1,4 @@
-import { expect, type Locator, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 
 function textCentre(locator: Locator) {
   return locator.evaluate((element) => {
@@ -46,3 +46,86 @@ for (const width of [768, 1280]) {
     }
   });
 }
+
+test.describe("back to the top", () => {
+  const floating = (page: Page) =>
+    page.getByRole("link", { name: "Към началото на страницата" });
+  const atEnd = (page: Page) =>
+    page.getByRole("link", { name: "Към началото", exact: true });
+
+  test("the floating button appears only after a screen of scrolling", async ({
+    page,
+  }) => {
+    await page.goto("/privacy");
+
+    const height = await page.evaluate(() => window.innerHeight);
+    await page.evaluate((y) => window.scrollTo(0, y), height + 50);
+
+    await expect(floating(page)).toBeVisible();
+
+    await page.evaluate((y) => window.scrollTo(0, y), height - 50);
+
+    await expect(floating(page)).toHaveCount(0);
+  });
+
+  test("a control focused at the bottom of the screen is not hidden under the floating button", async ({
+    page,
+  }) => {
+    await page.goto("/privacy");
+    await atEnd(page).evaluate((element) => {
+      const { bottom } = element.getBoundingClientRect();
+      window.scrollTo(0, window.scrollY + bottom - window.innerHeight + 2);
+    });
+    await expect(floating(page)).toBeVisible();
+
+    await atEnd(page).focus();
+
+    const control = await atEnd(page).boundingBox();
+    const button = await floating(page).boundingBox();
+    if (!control || !button) throw new Error("An element has no box.");
+
+    expect(control.y + control.height).toBeLessThanOrEqual(button.y);
+  });
+
+  for (const [name, link] of [
+    ["the floating button", floating],
+    ["the link above the footer", atEnd],
+  ] as const) {
+    test(`${name} returns to the top and moves focus there`, async ({
+      page,
+    }) => {
+      await page.goto("/privacy");
+      await page.evaluate(() =>
+        window.scrollTo(0, document.documentElement.scrollHeight),
+      );
+
+      await link(page).click();
+
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+      await expect(page.locator("#top")).toBeFocused();
+      expect(new URL(page.url()).hash).toBe("");
+    });
+
+    test(`after ${name}, Back from the next page shows this page again`, async ({
+      page,
+    }) => {
+      await page.goto("/privacy");
+      await page.evaluate(() =>
+        window.scrollTo(0, document.documentElement.scrollHeight),
+      );
+
+      await link(page).click();
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+
+      await page.getByRole("link", { name: /Количка/ }).click();
+      await expect(page).toHaveURL(/\/cart$/);
+
+      await page.goBack();
+
+      await expect(page).toHaveURL(/\/privacy$/);
+      await expect(
+        page.getByRole("heading", { level: 1, name: /поверителност/i }),
+      ).toBeVisible();
+    });
+  }
+});

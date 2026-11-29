@@ -143,7 +143,16 @@ one. `error.log` still names the full address and the request with its query
 string, on errors only — an upstream that is down during a deploy, a request
 over the rate limit. `/privacy` describes both logs and their 15 days, the
 nginx package's logrotate keeping 14 daily files, so a change to either
-changes it.
+changes it. That package ships `notifempty`, which skips an empty log on its
+day, so a rarely written `error.log` would keep its last errors past the 15
+days; switch it to `ifempty` and check the result:
+
+```bash
+sudo sed -i 's/^\tnotifempty$/\tifempty/' /etc/logrotate.d/nginx
+grep -cw ifempty /etc/logrotate.d/nginx
+sudo logrotate -d /etc/logrotate.d/nginx
+```
+
 Security headers come from `next.config.ts`, not from here, so they are not
 sent twice.
 

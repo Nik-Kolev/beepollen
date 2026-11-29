@@ -27,7 +27,7 @@ export function CartLink() {
   const buzz = useCartAdds();
 
   return (
-    <Link href="/cart" className="text-bee-dark relative ml-auto">
+    <Link href="/cart" className="text-bee-dark relative ml-auto pl-[25px]">
       <CartIcon total={total} buzz={buzz} />
 
       <span className="sr-only">

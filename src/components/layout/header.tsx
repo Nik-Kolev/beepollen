@@ -34,7 +34,7 @@ export function Header() {
               aria-hidden="true"
               className="shrink-0"
             >
-              <OwnerEmblem className="w-13" />
+              <OwnerEmblem className="w-11 min-[360px]:w-13" />
             </Link>
             <Link href="/" className="font-head mx-auto sm:mx-0">
               <span className="block text-xl leading-none font-bold">

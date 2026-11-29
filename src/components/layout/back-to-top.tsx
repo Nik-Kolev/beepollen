@@ -1,6 +1,6 @@
 "use client";
 
-import { type MouseEvent, useSyncExternalStore } from "react";
+import { type MouseEvent, useEffect, useSyncExternalStore } from "react";
 
 function returnToTop(event: MouseEvent<HTMLAnchorElement>) {
   if (
@@ -38,6 +38,17 @@ export function BackToTop() {
     scrolledPastOneScreen,
     () => false,
   );
+
+  useEffect(() => {
+    if (!shown) return;
+
+    const root = document.documentElement.style;
+    root.scrollPaddingBottom = "5rem";
+
+    return () => {
+      root.removeProperty("scroll-padding-bottom");
+    };
+  }, [shown]);
 
   if (!shown) return null;
 

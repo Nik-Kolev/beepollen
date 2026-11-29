@@ -193,6 +193,11 @@ migrated one. The replaced images stay on disk for rollbacks; `docker image
 prune` deletes them, so it is a deliberate step of its own, never part of a
 deploy.
 
+Each container's log is capped at three files of 10 MB in
+`compose.prod.yaml`, since Docker's default `json-file` driver never rotates.
+The cap applies to containers created after the file changed, so the first
+deploy with it, which recreates them, is what brings the running ones under it.
+
 Every push to `main` also runs it from GitHub: `image.yml`'s `deploy` job
 waits for both images, then logs in as `deploy` with a key whose
 `authorized_keys` line can run nothing but this script, and fails when the

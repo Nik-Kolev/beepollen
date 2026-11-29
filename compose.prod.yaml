@@ -3,6 +3,12 @@ name: beepollen-prod
 x-build-args: &build-args
   NEXT_PUBLIC_GA_MEASUREMENT_ID: ${NEXT_PUBLIC_GA_MEASUREMENT_ID:-}
 
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
 services:
   migrate:
     image: ghcr.io/nik-kolev/beepollen-migrate:${IMAGE_TAG:-latest}
@@ -12,6 +18,7 @@ services:
       args: *build-args
     environment:
       DATABASE_URL: file:/app/data/prod.db
+    logging: *logging
     volumes:
       - db-data:/app/data
 
@@ -29,6 +36,7 @@ services:
       DATABASE_URL: file:/app/data/prod.db
     ports:
       - "127.0.0.1:3000:3000"
+    logging: *logging
     restart: unless-stopped
     volumes:
       - db-data:/app/data

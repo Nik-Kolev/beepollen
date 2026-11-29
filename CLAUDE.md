@@ -144,9 +144,11 @@ The sticky header's height is written into three other places: `scroll-pt-24
 sm:scroll-pt-20` on `<html>`, which keeps anchor targets and focused fields out
 from under it, and the checkout summary's `lg:top-20`. A taller header needs all
 three raised with it, or a focused field hides beneath it with no warning.
-`scroll-pb-20` on `<html>` does the same at the bottom for the floating
-back-to-top button: it is the button's size and offset plus a margin, so a
-bigger or higher button raises it too.
+The floating back-to-top button does the same at the bottom: while it shows it
+sets `scroll-padding-bottom: 5rem` on `<html>`, its size and offset plus a
+margin, so a bigger or higher button raises it too. It is not a class on
+`<html>` because a permanent bottom padding moved the catalogue's restored
+scroll position.
 
 Back-to-top scrolls and focuses `#top` in its click handler rather than
 following `href="#top"`: a fragment navigation pushes a history entry with no

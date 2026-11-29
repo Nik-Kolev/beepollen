@@ -71,4 +71,27 @@ if [ "$status" != "204" ]; then
   exit 1
 fi
 
+keep_builds=3
+
+remove_old_images() {
+  local failed=0
+  for image in $("${compose[@]}" config --images); do
+    repository=${image%:*}
+    old_ids=$(docker image ls "$repository" --format '{{.ID}}' |
+      awk '!seen[$0]++' | tail -n +$((keep_builds + 1)))
+    for id in $old_ids; do
+      if [ -n "$(docker ps -aq --filter "ancestor=$id")" ]; then
+        continue
+      fi
+      docker image ls "$repository" --format '{{.ID}} {{.Repository}}:{{.Tag}}' |
+        awk -v id="$id" '$1 == id && $2 !~ /:<none>$/ { print $2 }' |
+        xargs -r docker image rm >/dev/null || failed=1
+    done
+  done
+  docker image prune -f >/dev/null || failed=1
+  return "$failed"
+}
+
+remove_old_images || echo "Could not remove every old image; the deploy itself succeeded" >&2
+
 echo "Deployed ${IMAGE_TAG:-latest} and re-rendered the shop pages"

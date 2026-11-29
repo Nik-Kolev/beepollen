@@ -189,9 +189,12 @@ README's `stop web` and copy steps, without its `up -d`, which would start the
 newer image and migrate the restored database again — and only then runs the
 script with the old tag. In that order the script's own backup copies the
 restored database rather than replacing the day's pre-migration copy with the
-migrated one. The replaced images stay on disk for rollbacks; `docker image
-prune` deletes them, so it is a deliberate step of its own, never part of a
-deploy.
+migrated one. Once the site answers, the script keeps the three most recently
+built images of each kind on disk, plus any image a container still uses, such
+as an older build just rolled back to, and removes the rest with any untagged
+layers; a rollback further back pulls its tag from GHCR again, which
+`deploy.sh` does first anyway. A removal that fails only warns, since the new
+build is already live by then.
 
 Each container's log is capped at three files of 10 MB in
 `compose.prod.yaml`, since Docker's default `json-file` driver never rotates.

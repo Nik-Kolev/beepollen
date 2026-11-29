@@ -153,7 +153,10 @@ scroll position.
 Back-to-top scrolls and focuses `#top` in its click handler rather than
 following `href="#top"`: a fragment navigation pushes a history entry with no
 state, which Next's router ignores on `popstate`, so Back from the next page
-changed the URL and left that page on screen.
+changed the URL and left that page on screen. The „Към началото“ link is placed
+by hand at the end of `/terms`, `/privacy` and `/cookies`, the pages long on
+every screen: shown by measuring the page in the browser, it arrived after
+hydration and pushed the footer down.
 
 Every font family must ship a `cyrillic` subset, checked in
 `node_modules/next/dist/compiled/@next/font/dist/google/font-data.json` before

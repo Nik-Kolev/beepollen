@@ -77,12 +77,14 @@ export function BackToTop() {
 
 export function BackToTopLink() {
   return (
-    <a
-      href="#top"
-      onClick={returnToTop}
-      className="inline-flex min-h-11 items-center gap-1 underline underline-offset-4 hover:no-underline"
-    >
-      Към началото <span aria-hidden="true">↑</span>
-    </a>
+    <div className="flex justify-end">
+      <a
+        href="#top"
+        onClick={returnToTop}
+        className="inline-flex min-h-11 items-center gap-1 underline underline-offset-4 hover:no-underline"
+      >
+        Към началото <span aria-hidden="true">↑</span>
+      </a>
+    </div>
   );
 }

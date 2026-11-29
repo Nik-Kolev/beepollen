@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { Container } from "@/components/container";
+import { BackToTopLink } from "@/components/layout/back-to-top";
 import { Section } from "@/components/legal-section";
 import { TEXT_LINK } from "@/components/link-styles";
 import { Todo } from "@/components/todo";
@@ -196,6 +197,7 @@ export default function TermsPage() {
             <p className="text-ink-soft">{WITHDRAWAL_FORM.note}</p>
           </div>
         </Section>
+        <BackToTopLink />
       </article>
     </Container>
   );

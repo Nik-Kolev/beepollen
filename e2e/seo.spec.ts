@@ -83,6 +83,26 @@ for (const path of [
   });
 }
 
+test("the head links the tab icons and the home-screen icon, and each one answers", async ({
+  page,
+  request,
+}) => {
+  await page.goto("/");
+
+  for (const { rel, path, type } of [
+    { rel: "icon", path: "/favicon.ico", type: "image/x-icon" },
+    { rel: "icon", path: "/icon.svg", type: "image/svg+xml" },
+    { rel: "apple-touch-icon", path: "/apple-icon.png", type: "image/png" },
+  ]) {
+    const link = page.locator(`link[rel="${rel}"][href^="${path}"]`);
+    await expect(link, path).toHaveCount(1);
+
+    const icon = await request.get((await link.getAttribute("href")) ?? "");
+    expect(icon.status(), path).toBe(200);
+    expect(icon.headers()["content-type"], path).toBe(type);
+  }
+});
+
 test("the home page names itself as canonical", async ({ page }) => {
   await page.goto("/");
 

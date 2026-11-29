@@ -1,0 +1,40 @@
+enum ComplaintRemedy {
+  REPLACE
+  PRICE_REDUCTION
+  REFUND
+}
+
+enum ComplaintChannel {
+  WEBSITE
+  PHONE
+  EMAIL
+}
+
+model Complaint {
+  id Int @id @default(autoincrement())
+
+  channel   ComplaintChannel @default(WEBSITE)
+  enteredBy String?
+
+  productId Int?
+  product   Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  goods     String
+
+  orderReference String?
+  name           String
+  email          String?
+  phone          String
+  address        String
+  description    String
+  remedy         ComplaintRemedy
+
+  upheldAt        DateTime?
+  rejectedAt      DateTime?
+  resolution      String?
+  adminEmail      String?
+  resolutionEmail EmailStatus?
+
+  createdAt DateTime @default(now())
+
+  @@index([productId])
+}

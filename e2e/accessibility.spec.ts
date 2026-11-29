@@ -15,11 +15,13 @@ const PAGES = [
   ["the privacy policy page", "/privacy"],
   ["the terms page", "/terms"],
   ["the withdrawal page", "/withdraw"],
+  ["the complaint page", "/complaint"],
   ["the not-found page", "/no-such-page"],
   ["an unknown product slug", "/products/no-such-product"],
   ["the admin login page", "/admin/login"],
   ["the admin order list", "/admin/orders"],
   ["the admin product list", "/admin/products"],
+  ["the admin complaint register", "/admin/complaints"],
   ["the admin statistics page", "/admin/analytics"],
   ["the admin campaign page", "/admin/campaigns"],
 ] as const;
@@ -27,6 +29,7 @@ const PAGES = [
 const SIGNED_IN: readonly string[] = [
   "/admin/orders",
   "/admin/products",
+  "/admin/complaints",
   "/admin/analytics",
   "/admin/campaigns",
 ];

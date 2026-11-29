@@ -125,6 +125,14 @@ export function Footer() {
                   Откажете се от договора тук
                 </Link>
               </li>
+              <li>
+                <Link
+                  href="/complaint"
+                  className="inline-flex min-h-11 items-center underline underline-offset-4 hover:no-underline"
+                >
+                  Рекламация
+                </Link>
+              </li>
             </ul>
           </nav>
         </div>

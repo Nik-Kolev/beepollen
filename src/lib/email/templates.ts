@@ -1,3 +1,12 @@
+import type {
+  ComplaintChannel,
+  ComplaintRemedy,
+} from "@/generated/prisma/enums";
+import {
+  complaintAcceptedBy,
+  complaintNumber,
+  REMEDY_LABEL,
+} from "@/lib/complaint-messages";
 import { DISPATCH_NOTE, LOCAL_DELIVERY_CITY } from "@/lib/delivery";
 import {
   EMAIL_COLOR,
@@ -429,6 +438,154 @@ export function ownerUnmatchedWithdrawalEmail(
       check,
       later,
       `${SITE_URL}/admin/orders`,
+    ].join("\n\n"),
+  };
+}
+
+export type ComplaintEmailData = {
+  number: number;
+  createdAt: Date;
+  goods: string;
+  remedy: ComplaintRemedy;
+  orderReference: string | null;
+  name: string;
+  phone: string;
+  email: string;
+  address: string;
+  description: string;
+};
+
+export function complaintReceivedEmail(
+  complaint: Pick<ComplaintEmailData, "number" | "createdAt" | "goods"> & {
+    channel: ComplaintChannel;
+  },
+): EmailMessage {
+  const number = complaintNumber(complaint.number);
+  const received =
+    "Здравейте! Приехме рекламацията ви и я вписахме в регистъра на рекламациите. Този имейл е документът за това.";
+  const rows: [string, string][] = [
+    ["Номер в регистъра", number],
+    ["Дата", formatWithdrawalTime(complaint.createdAt)],
+    ["Стока", complaint.goods],
+    ["Приел", complaintAcceptedBy(complaint.channel)],
+  ];
+  const next = `Ще ви се обадим, за да уговорим как да я решим. Документа за плащане, ако го имате, и снимки на стоката изпратете, като отговорите на този имейл. Ако имате въпроси, обадете се на ${OWNER_PHONE.display}.`;
+
+  return {
+    subject: `Рекламация ${number} е приета`,
+    html: renderLayout({
+      preheader: `Рекламацията е вписана под ${number}.`,
+      heading: "Рекламацията е приета",
+      bodyHtml: [
+        paragraph(escapeHtml(received)),
+        summaryHtml(rows),
+        paragraph(escapeHtml(next)),
+      ].join("\n"),
+    }),
+    text: [
+      "Рекламацията е приета",
+      received,
+      rows.map(([label, value]) => `${label}: ${value}`).join("\n"),
+      next,
+      textFooter(),
+    ].join("\n\n"),
+  };
+}
+
+export function ownerComplaintEmail(
+  complaint: ComplaintEmailData,
+): EmailMessage {
+  const number = complaintNumber(complaint.number);
+  const rows: [string, string][] = [
+    ["Дата", formatWithdrawalTime(complaint.createdAt)],
+    ["Стока", complaint.goods],
+    ["Поръчка", complaint.orderReference ?? "не е посочена"],
+    ["Иска", REMEDY_LABEL[complaint.remedy]],
+    ["Име", complaint.name],
+    ["Адрес", complaint.address],
+  ];
+  const description = escapeHtml(complaint.description).replaceAll(
+    "\n",
+    "<br>",
+  );
+
+  return {
+    subject: `Рекламация ${number}`,
+    html: renderLayout({
+      preheader: `${complaint.goods}: ${REMEDY_LABEL[complaint.remedy]}`,
+      heading: `Рекламация ${number}`,
+      toOwner: true,
+      bodyHtml: [
+        summaryHtml(rows),
+        paragraph(description),
+        paragraph(
+          [
+            link(`tel:${complaint.phone}`, complaint.phone),
+            link(`mailto:${complaint.email}`, complaint.email),
+          ].join("<br>"),
+        ),
+        paragraph(link(`${SITE_URL}/admin/complaints`, "Отвори рекламациите")),
+      ].join("\n"),
+    }),
+    text: [
+      `Рекламация ${number}`,
+      rows.map(([label, value]) => `${label}: ${value}`).join("\n"),
+      complaint.description,
+      [complaint.phone, complaint.email].join(", "),
+      `${SITE_URL}/admin/complaints`,
+    ].join("\n\n"),
+  };
+}
+
+export type ComplaintDecisionEmailData = {
+  number: number;
+  createdAt: Date;
+  goods: string;
+  upheld: boolean;
+  decidedAt: Date;
+  resolution: string;
+};
+
+export function complaintDecisionEmail(
+  complaint: ComplaintDecisionEmailData,
+): EmailMessage {
+  const number = complaintNumber(complaint.number);
+  const heading = complaint.upheld
+    ? `Акт за уважена рекламация ${number}`
+    : `Отговор по рекламация ${number}`;
+  const intro = complaint.upheld
+    ? "Здравейте! Уважихме рекламацията ви. Този имейл е вашият екземпляр от акта за това."
+    : "Здравейте! Разгледахме рекламацията ви и не можем да я уважим. Причината е по-долу.";
+  const rows: [string, string][] = [
+    ["Рекламация", number],
+    ["Подадена на", formatWithdrawalTime(complaint.createdAt)],
+    ["Стока", complaint.goods],
+    ["Решение", complaint.upheld ? "Уважена" : "Неуважена"],
+    [complaint.upheld ? "Как" : "Причина", complaint.resolution],
+    ["Дата на решението", formatWithdrawalTime(complaint.decidedAt)],
+    ["Издал", SELLER.name],
+  ];
+  const next = complaint.upheld
+    ? `Ако имате въпроси, обадете се на ${OWNER_PHONE.display}.`
+    : `Ако не сте съгласни, обадете ни се на ${OWNER_PHONE.display}. Можете да се обърнете и към Комисията за защита на потребителите или към съда.`;
+
+  return {
+    subject: heading,
+    html: renderLayout({
+      preheader: complaint.upheld ? "Рекламацията е уважена." : intro,
+      heading,
+      bodyHtml: [
+        paragraph(escapeHtml(intro)),
+        summaryHtml(rows),
+        paragraph(escapeHtml(next)),
+      ].join("\n"),
+    }),
+    text: [
+      heading,
+      intro,
+      rows.map(([label, value]) => `${label}: ${value}`).join("\n"),
+      next,
+      textFooter(),
     ].join("\n\n"),
   };
 }

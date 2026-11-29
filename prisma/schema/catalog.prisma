@@ -28,6 +28,7 @@ model Product {
   promotions       Promotion[]
   priceChanges     PriceChange[]
   campaignProducts CampaignProduct[]
+  complaints       Complaint[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

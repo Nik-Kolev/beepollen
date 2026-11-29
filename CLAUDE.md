@@ -247,6 +247,22 @@ same change. `/privacy` is held to the same rule for personal data: a new field
 collected or stored, a new recipient, or a changed retention is written into it
 in the same change.
 
+`/complaint` writes the register of complaints ЗПЦСЦУ чл. 47 requires, through
+`fileComplaint` in `src/lib/complaints.ts`: a row's id is its register number,
+and the product's catalogue name is kept as `goods`. The buyer's document, on
+the page and by email, repeats only the number, the date, that name and the
+seller — never what was typed, since the address is unverified. A complaint
+made in time must be accepted, so `COMPLAINT_EMAIL_CAPS` stop only the emails,
+never the write; only the per-address limit and the honeypot refuse.
+The public form takes only products on sale; a complaint about one no longer
+sold, or one made by phone or email, is entered on `/admin/complaints` by
+`recordComplaint`, which stores its `channel` for the document's „Приел“ line
+and may have no email — then `/admin/complaints/[id]` prints the document and
+the act for the buyer, since чл. 47 wants both handed over, not read out. `/admin/complaints` decides each one once — the write
+matches both timestamps still empty — and emails the buyer's copy of the act
+or the refusal with its reason. Complaints are kept 5 years under that legal
+obligation, so `eraseCustomer` leaves them.
+
 The header bee buzzes on a counter only `add` bumps, so a stepper change or
 another tab's write never sets it off. The add button's green window is locked by
 its timer ref rather than its state, which clicks landing in one tick read stale,

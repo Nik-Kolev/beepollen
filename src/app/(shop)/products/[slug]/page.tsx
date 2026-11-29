@@ -12,7 +12,7 @@ import {
   getPublishedProductBySlug,
   listPublishedProductSlugs,
 } from "@/lib/products";
-import { SELLER, SITE_URL } from "@/lib/site";
+import { OPEN_GRAPH, SELLER, SITE_URL } from "@/lib/site";
 
 export async function generateStaticParams() {
   const products = await listPublishedProductSlugs();
@@ -36,10 +36,11 @@ export async function generateMetadata({
     description: product.summary,
     alternates: { canonical: path },
     openGraph: {
+      ...OPEN_GRAPH,
       title: product.name,
       description: product.summary,
       url: path,
-      images: image ? [{ url: image.path, alt: image.alt }] : undefined,
+      images: image ? [{ url: image.path, alt: image.alt }] : OPEN_GRAPH.images,
     },
   };
 }

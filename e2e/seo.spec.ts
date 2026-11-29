@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { SITE_URL } from "@/lib/site";
+import { SHOP_NAME, SITE_URL } from "@/lib/site";
 
 test("robots.txt keeps crawlers out of the admin only, and names the sitemap", async ({
   request,
@@ -51,6 +51,37 @@ test("the sitemap lists the home page, every published product and the legal pag
       .sort(),
   );
 });
+
+for (const path of [
+  "/",
+  "/terms",
+  "/privacy",
+  "/cookies",
+  "/legal-guarantee",
+]) {
+  test(`${path} shares the shop's picture under its own title`, async ({
+    page,
+    request,
+  }) => {
+    await page.goto(path);
+
+    const og = (property: string) =>
+      page.locator(`meta[property="og:${property}"]`);
+
+    await expect(og("image")).toHaveAttribute(
+      "content",
+      `${SITE_URL}/og-image.jpg`,
+    );
+    await expect(og("image:width")).toHaveAttribute("content", "1200");
+    await expect(og("image:height")).toHaveAttribute("content", "630");
+    await expect(og("site_name")).toHaveAttribute("content", SHOP_NAME);
+    await expect(og("title")).toHaveAttribute("content", await page.title());
+
+    const image = await request.get("/og-image.jpg");
+    expect(image.status()).toBe(200);
+    expect(image.headers()["content-type"]).toBe("image/jpeg");
+  });
+}
 
 test("the home page names itself as canonical", async ({ page }) => {
   await page.goto("/");

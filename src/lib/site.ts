@@ -1,4 +1,22 @@
+import type { Metadata } from "next";
+
 export const SITE_URL = "https://beepollen.bg";
+
+export const SHOP_NAME = "Пчелни продукти Д & Н Димитрови";
+
+export const OPEN_GRAPH = {
+  type: "website",
+  locale: "bg_BG",
+  siteName: SHOP_NAME,
+  images: [
+    {
+      url: "/og-image.jpg",
+      width: 1200,
+      height: 630,
+      alt: `${SHOP_NAME}: пчелен прашец в чиния`,
+    },
+  ],
+} satisfies Metadata["openGraph"];
 
 export const LAUNCH_DATE: string | null = null;
 

@@ -130,8 +130,9 @@ link spanning both put the mobile focus ring over the cart's bee.
 
 `CartLink`'s `pl-[25px]` reserves the cart bee's `-left-[25px]` overhang, so the
 wordmark centres beside the bee rather than under it; the two change together.
-At 320 px the wordmark then fits only with the emblem at `w-11`, which is why
-the emblem shrinks below 360 px — any wider and the subtitle wraps.
+At 320 px the wordmark then fits only with the emblem at `w-10` and the
+subtitle's tracking at `0.15em`, which is why both shrink below 360 px — with
+less spare width, CI's Linux font rendering wraps the subtitle.
 
 The footer's hive offset and the grid's `pr-*` reserve are one setting in two
 places. The hive is absolute against the footer while the text is inset inside a

@@ -38,7 +38,7 @@ export function Footer() {
             </a>
           </div>
 
-          <div className="md:pt-6">
+          <div className="md:pt-6 md:text-center">
             <h2 className={COLUMN_HEADING}>Доставка и плащане</h2>
             <ul
               role="list"

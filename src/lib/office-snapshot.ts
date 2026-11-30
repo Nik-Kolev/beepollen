@@ -3,7 +3,7 @@ import path from "node:path";
 
 import { z } from "zod";
 
-import type { EcontOfficeRecord } from "@/lib/offices";
+import type { OfficeRecord } from "@/lib/offices";
 import type { Carrier } from "@/generated/prisma/enums";
 
 export const SNAPSHOT_PATHS: Record<Carrier, string> = {
@@ -24,13 +24,13 @@ const snapshotSchema = z.array(
   }),
 );
 
-export function readOfficeSnapshot(carrier: Carrier): EcontOfficeRecord[] {
+export function readOfficeSnapshot(carrier: Carrier): OfficeRecord[] {
   return snapshotSchema.parse(
     JSON.parse(readFileSync(SNAPSHOT_PATHS[carrier], "utf8")),
   );
 }
 
-export function officeRow({ location, ...office }: EcontOfficeRecord) {
+export function officeRow({ location, ...office }: OfficeRecord) {
   return {
     ...office,
     latitude: location?.lat ?? null,
@@ -40,7 +40,7 @@ export function officeRow({ location, ...office }: EcontOfficeRecord) {
 
 export function writeOfficeSnapshot(
   carrier: Carrier,
-  offices: EcontOfficeRecord[],
+  offices: OfficeRecord[],
 ): void {
   writeFileSync(
     SNAPSHOT_PATHS[carrier],

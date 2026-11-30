@@ -1,13 +1,13 @@
 "use client";
 
-import type { EcontOffice } from "@/lib/offices";
+import type { Office } from "@/lib/offices";
 
 export function OfficeOption({
   office,
   selected,
   onSelect,
 }: {
-  office: EcontOffice;
+  office: Office;
   selected: boolean;
   onSelect: (code: string) => void;
 }) {

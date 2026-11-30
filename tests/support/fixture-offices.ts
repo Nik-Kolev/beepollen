@@ -1,12 +1,12 @@
-import type { EcontOfficeRecord } from "@/lib/offices";
+import type { OfficeRecord } from "@/lib/offices";
 
 function office(
   code: string,
   city: string,
   name: string,
   street: string,
-  location: EcontOfficeRecord["location"],
-): EcontOfficeRecord {
+  location: OfficeRecord["location"],
+): OfficeRecord {
   return {
     code,
     name,
@@ -19,7 +19,7 @@ function office(
   };
 }
 
-function near(step: number): EcontOfficeRecord["location"] {
+function near(step: number): OfficeRecord["location"] {
   return { lat: 43.1 + step * 0.002, lng: 25.1 + step * 0.002 };
 }
 
@@ -48,7 +48,7 @@ export const SINGLE_OFFICE_CITY = "Пробно Единично";
 export const NO_COORDS_CITY = "Пробно Без Карта";
 export const NO_COORDS_OFFICE_STREET = "кв. Гара ул. Трета №3";
 
-export const FIXTURE_OFFICES: EcontOfficeRecord[] = [
+export const FIXTURE_OFFICES: OfficeRecord[] = [
   office(
     SMALL_CITY_OFFICE_A.code,
     SMALL_CITY,

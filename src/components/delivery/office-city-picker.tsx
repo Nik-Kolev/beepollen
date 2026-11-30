@@ -20,7 +20,7 @@ import {
   LABEL,
 } from "@/components/form-styles";
 import { inPlace } from "@/lib/delivery";
-import { listEcontCities, officeCount, type EcontOffice } from "@/lib/offices";
+import { listCities, officeCount, type Office } from "@/lib/offices";
 
 const OfficeMap = dynamic(() => import("./office-map"), {
   ssr: false,
@@ -38,17 +38,17 @@ function normalize(value: string): string {
   return value.trim().toLocaleLowerCase("bg-BG");
 }
 
-function shortOfficeName(office: EcontOffice): string {
+function shortOfficeName(office: Office): string {
   return office.name.startsWith(`${office.city} `)
     ? office.name.slice(office.city.length + 1)
     : office.name;
 }
 
-function officeHeading(office: EcontOffice): string {
+function officeHeading(office: Office): string {
   return `${office.city}, офис ${shortOfficeName(office)}`;
 }
 
-function directionsUrl(office: EcontOffice): string {
+function directionsUrl(office: Office): string {
   const destination = office.location
     ? `${office.location.lat},${office.location.lng}`
     : `${office.city} ${office.street}`;
@@ -96,11 +96,11 @@ export function OfficeCityPicker({
   onCityChange,
   describedBy,
 }: {
-  offices: EcontOffice[];
+  offices: Office[];
   error?: { id: string; message: string } | null;
   initialCity?: string | null;
   initialOfficeCode?: string | null;
-  onSelect?: (office: EcontOffice | null) => void;
+  onSelect?: (office: Office | null) => void;
   onCityChange?: (city: string | null) => void;
   describedBy?: string;
 }) {
@@ -125,7 +125,7 @@ export function OfficeCityPicker({
   const changeOfficeRef = useRef<HTMLButtonElement>(null);
   const pointerRef = useRef(false);
 
-  const cities = useMemo(() => listEcontCities(offices), [offices]);
+  const cities = useMemo(() => listCities(offices), [offices]);
 
   const matchingCities = useMemo(() => {
     const term = normalize(cityQuery);

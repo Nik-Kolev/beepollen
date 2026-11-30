@@ -8,7 +8,7 @@ import {
   deliveryPrice,
   LOCAL_DELIVERY_CITY,
 } from "@/lib/delivery";
-import { findEcontOffice } from "@/lib/delivery-offices";
+import { findOffice } from "@/lib/delivery-offices";
 import { orderingOpen } from "@/lib/ordering";
 import prisma from "@/lib/prisma";
 import {
@@ -260,7 +260,7 @@ export async function placeOrder(
 
   const office =
     input.deliveryMethod === "ECONT_OFFICE"
-      ? await findEcontOffice(input.officeCode)
+      ? await findOffice(input.officeCode)
       : null;
 
   if (

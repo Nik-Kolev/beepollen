@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 
 import type { Carrier } from "@/generated/prisma/enums";
-import type { EcontOfficeRecord } from "@/lib/offices";
+import type { OfficeRecord } from "@/lib/offices";
 import { fetchEcontOffices } from "@/lib/econt-nomenclature";
 import {
   readOfficeSnapshot,
@@ -10,20 +10,20 @@ import {
 } from "@/lib/office-snapshot";
 import { fetchSpeedyOffices } from "@/lib/speedy-nomenclature";
 
-const FETCHERS: Record<Carrier, () => Promise<EcontOfficeRecord[]>> = {
+const FETCHERS: Record<Carrier, () => Promise<OfficeRecord[]>> = {
   ECONT: () => fetchEcontOffices(),
   SPEEDY: () => fetchSpeedyOffices(),
 };
 
-function byCode(offices: EcontOfficeRecord[]): Map<string, EcontOfficeRecord> {
+function byCode(offices: OfficeRecord[]): Map<string, OfficeRecord> {
   return new Map(offices.map((office) => [office.code, office]));
 }
 
-function describe(office: EcontOfficeRecord): string {
+function describe(office: OfficeRecord): string {
   return `${office.code} ${office.city}, ${office.name}`.replace(/\s+/g, " ");
 }
 
-function report(previous: EcontOfficeRecord[], next: EcontOfficeRecord[]) {
+function report(previous: OfficeRecord[], next: OfficeRecord[]) {
   const before = byCode(previous);
   const after = byCode(next);
 

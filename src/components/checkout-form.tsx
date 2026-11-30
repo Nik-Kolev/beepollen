@@ -51,7 +51,7 @@ import {
   DISPATCH_NOTE,
   LOCAL_DELIVERY_CITY,
 } from "@/lib/delivery";
-import type { EcontOffice } from "@/lib/offices";
+import type { Office } from "@/lib/offices";
 import {
   LEGAL_GUARANTEE_PATH,
   LEGAL_GUARANTEE_RIGHTS,
@@ -127,7 +127,7 @@ function OrderPlaced({
   office,
 }: {
   order: PlacedOrder;
-  office: EcontOffice | null;
+  office: Office | null;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
 
@@ -215,9 +215,9 @@ function FilledCheckout({
   ready: boolean;
   items: CartItem[];
   products: CartProduct[];
-  offices: EcontOffice[];
-  office: EcontOffice | null;
-  setOffice: Dispatch<SetStateAction<EcontOffice | null>>;
+  offices: Office[];
+  office: Office | null;
+  setOffice: Dispatch<SetStateAction<Office | null>>;
   city: string | null;
   setCity: Dispatch<SetStateAction<string | null>>;
   restored: boolean;
@@ -795,11 +795,11 @@ export function CheckoutForm({
   orderingOpen,
 }: {
   products: CartProduct[];
-  offices: EcontOffice[];
+  offices: Office[];
   orderingOpen: boolean;
 }) {
   const { cart, ready, remove, clear } = useCart();
-  const [office, setOffice] = useState<EcontOffice | null>(null);
+  const [office, setOffice] = useState<Office | null>(null);
   const [city, setCity] = useState<string | null>(null);
   const [answers, setAnswers] = useState(EMPTY_ANSWERS);
   const [corrected, setCorrected] = useState(NOTHING_CORRECTED);

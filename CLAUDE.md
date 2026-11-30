@@ -781,7 +781,7 @@ The filter is Econt's `isAPS`, and Speedy's „Автомат“ type in the sea
 
 Nothing in the running app calls a carrier. `prisma/data/econt-offices.json`
 and `speedy-offices.json` are committed snapshots of every office, the seed fills
-`DeliveryOffice` from each under its own carrier, and `listEcontOffices` reads
+`DeliveryOffice` from each under its own carrier, and `listOffices` reads
 the Econt rows. `npm run econt:sync` and `npm run speedy:sync`, both
 `scripts/office-sync.ts`, are the only callers of the two nomenclature modules:
 each refetches, rewrites its snapshot and reports

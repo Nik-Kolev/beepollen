@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef } from "react";
 
 import "leaflet/dist/leaflet.css";
 
-import type { EcontOffice } from "@/lib/offices";
+import type { Office } from "@/lib/offices";
 
 const BULGARIA_CENTER: L.LatLngTuple = [42.75, 25.35];
 const BULGARIA_ZOOM = 7;
@@ -17,7 +17,7 @@ function themeColor(token: string): string {
     .trim();
 }
 
-function pointsOf(offices: EcontOffice[]): L.LatLngTuple[] {
+function pointsOf(offices: Office[]): L.LatLngTuple[] {
   return offices.flatMap((office) =>
     office.location
       ? [[office.location.lat, office.location.lng] as L.LatLngTuple]
@@ -44,8 +44,8 @@ function coreBounds(points: L.LatLngTuple[]): L.LatLngBounds {
 }
 
 type OfficeMapProps = {
-  offices: EcontOffice[];
-  visible: EcontOffice[];
+  offices: Office[];
+  visible: Office[];
   selectedCode: string | null;
   onSelect: (code: string) => void;
 };

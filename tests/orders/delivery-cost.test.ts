@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { after, test } from "node:test";
 
 import { inPlace, LOCAL_DELIVERY_CITY } from "@/lib/delivery";
-import { listEcontOffices } from "@/lib/delivery-offices";
+import { listOffices } from "@/lib/delivery-offices";
 import { TODO_ECONT_TARIFF_CENTS } from "@/lib/offices";
 import { placeOrder } from "@/lib/orders";
 import prisma from "@/lib/prisma";
@@ -119,7 +119,7 @@ test("an Econt office in the local city is refused, since it cannot be shipped t
 test("the office list leaves out the local city's offices and keeps every other city", async () => {
   await localOffice();
 
-  const offices = await listEcontOffices();
+  const offices = await listOffices();
   const total = await prisma.deliveryOffice.count({
     where: { carrier: "ECONT" },
   });

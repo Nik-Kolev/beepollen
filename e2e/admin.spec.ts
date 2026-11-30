@@ -21,7 +21,6 @@ test("an anonymous visitor to /admin is sent to the login page", async ({
 for (const [name, path] of [
   ["the order list", "/admin/orders"],
   ["the statistics page", "/admin/analytics"],
-  ["the todo page", "/admin/todo"],
 ] as const) {
   test(`an anonymous visitor to ${name} is sent to the login page, which will return there`, async ({
     page,
@@ -38,7 +37,7 @@ test("signing in from a login link asks Auth.js to return to the page it names",
   context,
 }) => {
   await page.route("https://accounts.google.com/**", (route) => route.abort());
-  await page.goto("/admin/todo");
+  await page.goto("/admin/products");
 
   await page.getByRole("button", { name: "Вход с Google" }).click();
 
@@ -50,7 +49,7 @@ test("signing in from a login link asks Auth.js to return to the page it names",
       )?.value;
       return value && decodeURIComponent(value);
     })
-    .toMatch(/\/admin\/todo$/);
+    .toMatch(/\/admin\/products$/);
 });
 
 test("a signed-in admin following a login link is sent on to the page it names", async ({
@@ -59,9 +58,9 @@ test("a signed-in admin following a login link is sent on to the page it names",
 }) => {
   await signInAs(context, TEST_ADMIN_EMAIL);
 
-  await page.goto(loginFor("/admin/todo"));
+  await page.goto(loginFor("/admin/products"));
 
-  await expect(page).toHaveURL("/admin/todo");
+  await expect(page).toHaveURL("/admin/products");
 });
 
 test("a login link naming a page outside the admin returns to the admin instead", async ({

@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef } from "react";
 
 import "leaflet/dist/leaflet.css";
 
-import type { EcontOffice } from "@/lib/econt";
+import type { EcontOffice } from "@/lib/offices";
 
 const BULGARIA_CENTER: L.LatLngTuple = [42.75, 25.35];
 const BULGARIA_ZOOM = 7;

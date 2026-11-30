@@ -3,7 +3,7 @@ import path from "node:path";
 
 import { z } from "zod";
 
-import type { EcontOfficeRecord } from "@/lib/econt";
+import type { EcontOfficeRecord } from "@/lib/offices";
 import type { Carrier } from "@/generated/prisma/enums";
 
 export const SNAPSHOT_PATHS: Record<Carrier, string> = {

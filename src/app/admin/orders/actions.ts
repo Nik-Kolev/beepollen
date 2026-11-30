@@ -10,7 +10,7 @@ import {
 } from "@/lib/admin-orders";
 import { requireAdmin } from "@/lib/admin-session";
 import { listEcontOffices } from "@/lib/delivery-offices";
-import type { EcontOffice } from "@/lib/econt";
+import type { EcontOffice } from "@/lib/offices";
 import { listPublishedProductsForCart } from "@/lib/products";
 import {
   editOrderContact,

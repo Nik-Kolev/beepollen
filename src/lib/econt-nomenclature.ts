@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { sortOffices, type EcontOfficeRecord } from "@/lib/econt";
+import { sortOffices, type EcontOfficeRecord } from "@/lib/offices";
 
 const OFFICES_URL =
   "https://ee.econt.com/services/Nomenclatures/NomenclaturesService.getOffices.json";

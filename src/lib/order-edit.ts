@@ -8,7 +8,7 @@ import {
   LOCAL_DELIVERY_CITY,
 } from "@/lib/delivery";
 import { findEcontOffice } from "@/lib/delivery-offices";
-import { officeLabel } from "@/lib/econt";
+import { officeLabel } from "@/lib/offices";
 import type { OrderChange } from "@/lib/order-change";
 import {
   contactEmailSchema,

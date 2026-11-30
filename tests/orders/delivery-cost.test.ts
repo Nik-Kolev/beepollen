@@ -3,7 +3,7 @@ import { after, test } from "node:test";
 
 import { inPlace, LOCAL_DELIVERY_CITY } from "@/lib/delivery";
 import { listEcontOffices } from "@/lib/delivery-offices";
-import { TODO_ECONT_TARIFF_CENTS } from "@/lib/econt";
+import { TODO_ECONT_TARIFF_CENTS } from "@/lib/offices";
 import { placeOrder } from "@/lib/orders";
 import prisma from "@/lib/prisma";
 

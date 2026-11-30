@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, test } from "node:test";
 
-import { TODO_ECONT_TARIFF_CENTS } from "@/lib/econt";
+import { TODO_ECONT_TARIFF_CENTS } from "@/lib/offices";
 import { orderReferencePrefix, placeOrder } from "@/lib/orders";
 import prisma from "@/lib/prisma";
 

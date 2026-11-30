@@ -1,4 +1,4 @@
-import type { EcontOfficeRecord } from "@/lib/econt";
+import type { EcontOfficeRecord } from "@/lib/offices";
 
 function office(
   code: string,

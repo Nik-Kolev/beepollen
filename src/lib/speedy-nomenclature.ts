@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { sortOffices, type EcontOfficeRecord } from "@/lib/econt";
+import { sortOffices, type EcontOfficeRecord } from "@/lib/offices";
 
 const BASE_URL = "https://services.speedy.bg/officesmap_v2";
 

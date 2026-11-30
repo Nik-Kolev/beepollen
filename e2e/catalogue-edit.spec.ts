@@ -6,7 +6,7 @@ import {
   UNAVAILABLE_LINES,
 } from "@/lib/checkout-messages";
 import { CONSENT_WORDING } from "@/lib/consent";
-import { TODO_ECONT_TARIFF_CENTS } from "@/lib/econt";
+import { TODO_ECONT_TARIFF_CENTS } from "@/lib/offices";
 import { formatPrice } from "@/lib/money";
 
 import {

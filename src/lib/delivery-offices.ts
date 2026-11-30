@@ -1,7 +1,7 @@
 import { cache } from "react";
 
 import { LOCAL_DELIVERY_CITY } from "@/lib/delivery";
-import { officeLabel, sortOffices, type EcontOffice } from "@/lib/econt";
+import { officeLabel, sortOffices, type EcontOffice } from "@/lib/offices";
 import prisma from "@/lib/prisma";
 
 export const listEcontOffices = cache(async (): Promise<EcontOffice[]> => {

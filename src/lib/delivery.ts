@@ -1,5 +1,5 @@
 import { DeliveryMethod } from "@/generated/prisma/enums";
-import { TODO_ECONT_TARIFF_CENTS } from "@/lib/econt";
+import { TODO_ECONT_TARIFF_CENTS } from "@/lib/offices";
 
 export { DeliveryMethod };
 

@@ -1,6 +1,6 @@
 "use client";
 
-import type { EcontOffice } from "@/lib/econt";
+import type { EcontOffice } from "@/lib/offices";
 
 export function OfficeOption({
   office,

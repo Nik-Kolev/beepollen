@@ -17,7 +17,7 @@ import {
   countOrdersByView,
   daysAgoLabel,
   deliveryLabel,
-  EMAIL_STATUS_LABEL,
+  emailStatusLabel,
   findClosedOffices,
   findPossibleDuplicates,
   formatOrderTime,
@@ -633,7 +633,11 @@ export default async function AdminOrders({
                                     }
                                   >
                                     {" "}
-                                    · {EMAIL_STATUS_LABEL[event.emailStatus]}
+                                    ·{" "}
+                                    {emailStatusLabel(
+                                      event.kind,
+                                      event.emailStatus,
+                                    )}
                                   </span>
                                 )}
                                 {(event.kind === "EDIT" ||

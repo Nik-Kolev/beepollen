@@ -311,7 +311,7 @@ export function sendUnmatchedWithdrawalEmail(
       }
     }
 
-    await send({
+    const sent = await send({
       to: ownerEmail,
       message: ownerUnmatchedWithdrawalEmail({
         reference: event.order.reference,
@@ -319,6 +319,10 @@ export function sendUnmatchedWithdrawalEmail(
         typed,
       }),
       idempotencyKey: `owner-withdrawal-unmatched/${eventId}`,
+    });
+    await prisma.orderEvent.update({
+      where: { id: eventId },
+      data: { emailStatus: sent.status },
     });
   });
 }

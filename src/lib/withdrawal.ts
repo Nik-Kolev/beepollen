@@ -109,7 +109,11 @@ export async function withdrawFromOrder(
     ];
     const { eventId, first } = await prisma.$transaction(async (tx) => {
       const earlier = await tx.orderEvent.count({
-        where: { orderId: order.id, kind: "WITHDRAWAL_UNMATCHED" },
+        where: {
+          orderId: order.id,
+          kind: "WITHDRAWAL_UNMATCHED",
+          emailStatus: "SENT",
+        },
       });
       const event = await tx.orderEvent.create({
         data: {

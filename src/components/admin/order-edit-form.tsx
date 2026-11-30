@@ -16,6 +16,7 @@ import {
   previewOrderEdit,
 } from "@/app/admin/orders/actions";
 import { ORDER_LIST_ID } from "@/components/admin/order-list-id";
+import type { Carrier } from "@/generated/prisma/enums";
 import { OfficeCityPicker } from "@/components/delivery/office-city-picker";
 import {
   FIELD,
@@ -38,6 +39,7 @@ type Original = {
   email: string;
   phone: string;
   deliveryMethod: DeliveryMethod;
+  officeCarrier: Carrier | null;
   officeCode: string;
   items: { slug: string; name: string; quantity: number }[];
 };
@@ -47,6 +49,7 @@ type Answers = {
   email: string;
   phone: string;
   local: boolean;
+  officeCarrier: Carrier | null;
   officeCode: string;
   items: { key: number; slug: string; quantity: string }[];
 };
@@ -86,6 +89,7 @@ function answersFrom(original: Original): Answers {
     email: original.email,
     phone: original.phone,
     local: original.deliveryMethod === DeliveryMethod.LOCAL,
+    officeCarrier: original.officeCarrier,
     officeCode: original.officeCode,
     items: original.items.map((item, index) => ({
       key: index,
@@ -236,7 +240,8 @@ export function OrderEditForm({
       phone: answers.phone,
       deliveryMethod: answers.local
         ? DeliveryMethod.LOCAL
-        : DeliveryMethod.ECONT_OFFICE,
+        : DeliveryMethod.OFFICE,
+      officeCarrier: answers.local ? null : answers.officeCarrier,
       officeCode: answers.local ? "" : answers.officeCode,
       items: answers.items.map((item) => ({
         slug: item.slug,
@@ -564,6 +569,9 @@ export function OrderEditForm({
             setAnswers((current) => ({
               ...current,
               local: event.target.checked,
+              officeCarrier: event.target.checked
+                ? null
+                : openedFrom.original.officeCarrier,
               officeCode: event.target.checked
                 ? ""
                 : openedFrom.original.officeCode,
@@ -603,6 +611,7 @@ export function OrderEditForm({
             onSelect={(office) =>
               setAnswers((current) => ({
                 ...current,
+                officeCarrier: office?.carrier ?? null,
                 officeCode: office?.code ?? "",
               }))
             }

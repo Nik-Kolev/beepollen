@@ -69,7 +69,7 @@ export async function loadEditOptions(): Promise<{
 }> {
   await requireAdmin();
   const [offices, products] = await Promise.all([
-    listOffices(),
+    listOffices("ECONT"),
     listPublishedProductsForCart(),
   ]);
   return {

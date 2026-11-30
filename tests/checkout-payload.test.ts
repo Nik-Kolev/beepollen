@@ -22,7 +22,8 @@ test("a missing field reads as an empty string rather than null", () => {
     email: "",
     phone: "",
     items: [],
-    deliveryMethod: "ECONT_OFFICE",
+    deliveryMethod: "OFFICE",
+    officeCarrier: undefined,
     officeCode: "",
     acceptsTerms: false,
     acceptsOffers: false,
@@ -71,23 +72,34 @@ test("an unchecked box is false and a checked one is true", () => {
   assert.equal(unchecked.acceptsOffers, false);
 });
 
-test("the local-delivery box picks the delivery method, and anything but a tick means Econt", () => {
+test("the office's carrier is read from the form, and a blank one reads as none", () => {
+  assert.equal(
+    checkoutPayload(formDataWith([["officeCarrier", "SPEEDY"]])).officeCarrier,
+    "SPEEDY",
+  );
+  assert.equal(
+    checkoutPayload(formDataWith([["officeCarrier", ""]])).officeCarrier,
+    undefined,
+  );
+});
+
+test("the local-delivery box picks the delivery method, and anything but a tick means an office", () => {
   assert.equal(
     checkoutPayload(formDataWith([["localDelivery", "on"]])).deliveryMethod,
     "LOCAL",
   );
   assert.equal(
     checkoutPayload(formDataWith([["localDelivery", "true"]])).deliveryMethod,
-    "ECONT_OFFICE",
+    "OFFICE",
   );
-  assert.equal(checkoutPayload(new FormData()).deliveryMethod, "ECONT_OFFICE");
+  assert.equal(checkoutPayload(new FormData()).deliveryMethod, "OFFICE");
 });
 
-test("a File under the local-delivery box means Econt, not a thrown error", () => {
+test("a File under the local-delivery box means an office, not a thrown error", () => {
   const file = new File(["on"], "localDelivery.txt", { type: "text/plain" });
   const payload = checkoutPayload(formDataWith([["localDelivery", file]]));
 
-  assert.equal(payload.deliveryMethod, "ECONT_OFFICE");
+  assert.equal(payload.deliveryMethod, "OFFICE");
 });
 
 test("a checkbox sent with any other value is not accepted as checked", () => {

@@ -3,7 +3,8 @@ import { randomUUID } from "node:crypto";
 import { after, test } from "node:test";
 
 import { applyOrderStep } from "@/lib/admin-orders";
-import { deliveryPrice } from "@/lib/delivery";
+import { deliveryPrice, LOCAL_DELIVERY_CITY } from "@/lib/delivery";
+import { readOfficeSnapshot } from "@/lib/office-snapshot";
 import { officeLabel } from "@/lib/offices";
 import { parseOrderChanges } from "@/lib/order-change";
 import { editOrderContact } from "@/lib/order-edit";
@@ -32,6 +33,7 @@ async function shown(reference: string) {
       contactPhone: true,
       customer: { select: { email: true } },
       deliveryMethod: true,
+      officeCarrier: true,
       officeCode: true,
       items: { orderBy: { id: "asc" }, select: { slug: true, quantity: true } },
     },
@@ -41,6 +43,7 @@ async function shown(reference: string) {
     email: order.customer.email,
     phone: order.contactPhone,
     deliveryMethod: order.deliveryMethod,
+    officeCarrier: order.officeCarrier,
     officeCode: order.officeCode ?? "",
     items: order.items,
   };
@@ -169,7 +172,7 @@ test("another office is read back and snapshotted, and the same method keeps the
     where: { reference },
     data: {
       deliveryCents: 123,
-      totalCents: { increment: 123 - deliveryPrice("ECONT_OFFICE") },
+      totalCents: { increment: 123 - deliveryPrice("OFFICE") },
     },
   });
   const before = await orderOf(reference);
@@ -230,7 +233,8 @@ test("switching from Попово to an office prices the office delivery", asyn
 
   const result = await editOrderContact(
     await editInput(reference, {
-      deliveryMethod: "ECONT_OFFICE",
+      deliveryMethod: "OFFICE",
+      officeCarrier: "ECONT",
       officeCode: TEST_OFFICE_CODE,
     }),
   );
@@ -238,7 +242,7 @@ test("switching from Попово to an office prices the office delivery", asyn
   assert.equal(result.ok, true);
   const order = await orderOf(reference);
   assert.equal(order.officeCode, TEST_OFFICE_CODE);
-  assert.equal(order.deliveryCents, deliveryPrice("ECONT_OFFICE"));
+  assert.equal(order.deliveryCents, deliveryPrice("OFFICE"));
   assert.equal(order.totalCents, order.itemsCents + order.deliveryCents);
 });
 
@@ -391,6 +395,23 @@ test("invalid values are refused naming their fields", async () => {
   assert.deepEqual(result.fields.sort(), ["email", "officeCode", "phone"]);
 });
 
+test("an office sent with no carrier is refused naming the office, and the order keeps its office", async () => {
+  const reference = await place();
+
+  const result = await editOrderContact(
+    await editInput(reference, { officeCarrier: null }),
+  );
+
+  assert.deepEqual(result, {
+    ok: false,
+    reason: "VALIDATION_ERROR",
+    fields: ["officeCode"],
+  });
+  const order = await orderOf(reference);
+  assert.equal(order.officeCarrier, "ECONT");
+  assert.equal(order.officeCode, TEST_OFFICE_CODE);
+});
+
 function offersOf(reference: string) {
   return prisma.consent.findFirst({
     where: { order: { reference }, kind: "OFFERS" },
@@ -514,12 +535,42 @@ test("an edit made from another delivery method or office than the order holds i
       ...(await editInput(reference, { name: "Петър Петров" })),
       original: { ...original, officeCode: "another-office" },
     }),
+    await editOrderContact({
+      ...(await editInput(reference, { name: "Петър Петров" })),
+      original: { ...original, officeCarrier: "SPEEDY" },
+    }),
   ];
 
   assert.deepEqual(results, [
     { ok: false, reason: "stale" },
     { ok: false, reason: "stale" },
+    { ok: false, reason: "stale" },
   ]);
+});
+
+test("an office is looked up under its own carrier, so the same code at another carrier is a different office", async () => {
+  const reference = await place();
+  const speedy = readOfficeSnapshot("SPEEDY").find(
+    (office) => office.city !== LOCAL_DELIVERY_CITY,
+  );
+  assert.ok(speedy);
+
+  const unknown = await editOrderContact(
+    await editInput(reference, { officeCarrier: "SPEEDY" }),
+  );
+  assert.deepEqual(unknown, { ok: false, reason: "UNKNOWN_OFFICE" });
+
+  const moved = await editOrderContact(
+    await editInput(reference, {
+      officeCarrier: "SPEEDY",
+      officeCode: speedy.code,
+    }),
+  );
+  assert.equal(moved.ok, true);
+  const order = await orderOf(reference);
+  assert.equal(order.officeCarrier, "SPEEDY");
+  assert.equal(order.officeCode, speedy.code);
+  assert.equal(order.officeStreet, speedy.street);
 });
 
 test("a dry run lists the changes and writes nothing", async () => {

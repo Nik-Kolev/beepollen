@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { Carrier } from "@/generated/prisma/enums";
 import { deliveryLabel, orderStatus } from "@/lib/admin-orders";
 import { collapseDuplicates, MAX_LINE_QUANTITY, MAX_LINES } from "@/lib/cart";
 import {
@@ -36,6 +37,7 @@ export const orderEditInput = z
       email: z.string().max(200),
       phone: z.string().max(30),
       deliveryMethod: z.enum(DeliveryMethod),
+      officeCarrier: z.enum(Carrier).nullable(),
       officeCode: z.string().max(50),
       items: z.array(lineSchema).max(MAX_LINES),
     }),
@@ -43,11 +45,15 @@ export const orderEditInput = z
     email: contactEmailSchema,
     phone: contactPhoneSchema,
     deliveryMethod: z.enum(DeliveryMethod),
+    officeCarrier: z.enum(Carrier).nullable(),
     officeCode: z.string().trim().max(50),
     items: z.array(lineSchema).min(1).max(MAX_LINES),
   })
   .superRefine((input, ctx) => {
-    if (input.deliveryMethod === "ECONT_OFFICE" && input.officeCode === "") {
+    if (
+      input.deliveryMethod === "OFFICE" &&
+      (input.officeCode === "" || input.officeCarrier === null)
+    ) {
       ctx.addIssue({ code: "custom", path: ["officeCode"], message: "" });
     }
   });
@@ -178,6 +184,7 @@ export async function editOrderContact(
     email: order.customer.email,
     phone: order.contactPhone,
     deliveryMethod: order.deliveryMethod,
+    officeCarrier: order.officeCarrier,
     officeCode: order.officeCode ?? "",
   };
   if (
@@ -185,6 +192,7 @@ export async function editOrderContact(
     input.original.email !== current.email ||
     input.original.phone !== current.phone ||
     input.original.deliveryMethod !== current.deliveryMethod ||
+    input.original.officeCarrier !== current.officeCarrier ||
     input.original.officeCode !== current.officeCode ||
     !sameLines(input.original.items, order.items)
   ) {
@@ -250,12 +258,12 @@ export async function editOrderContact(
     0,
   );
 
-  const officeCode =
-    input.deliveryMethod === DeliveryMethod.ECONT_OFFICE
-      ? input.officeCode
-      : "";
+  const toOffice = input.deliveryMethod === DeliveryMethod.OFFICE;
+  const officeCarrier = toOffice ? input.officeCarrier : null;
+  const officeCode = toOffice ? input.officeCode : "";
   const deliveryChanged =
     input.deliveryMethod !== current.deliveryMethod ||
+    officeCarrier !== current.officeCarrier ||
     officeCode !== current.officeCode;
 
   let office: OfficeSnapshot = {
@@ -266,8 +274,8 @@ export async function editOrderContact(
     officeStreet: order.officeStreet,
   };
   if (deliveryChanged) {
-    if (input.deliveryMethod === DeliveryMethod.ECONT_OFFICE) {
-      const found = await findOffice(officeCode);
+    if (officeCarrier) {
+      const found = await findOffice(officeCarrier, officeCode);
       if (!found || found.city === LOCAL_DELIVERY_CITY) {
         return { ok: false, reason: "UNKNOWN_OFFICE" };
       }
@@ -360,6 +368,7 @@ export async function editOrderContact(
           contactName: order.contactName,
           contactPhone: order.contactPhone,
           deliveryMethod: order.deliveryMethod,
+          officeCarrier: order.officeCarrier,
           officeCode: order.officeCode,
           itemsCents: order.itemsCents,
           sentAt: null,

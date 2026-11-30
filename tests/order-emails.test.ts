@@ -437,6 +437,11 @@ test("an unmatched withdrawal tells the owner what was typed and the order's own
   assert.ok(text.includes(orderPhone));
   assert.ok(html.includes("Мария &lt;b&gt;Петрова&lt;/b&gt;"));
   assert.ok(!html.includes("<b>Петрова"));
+  const event = await prisma.orderEvent.findUniqueOrThrow({
+    where: { id: eventId },
+    select: { emailStatus: true, resendEmailId: true },
+  });
+  assert.deepEqual(event, { emailStatus: "SENT", resendEmailId: null });
 });
 
 test("an unmatched withdrawal sends nothing without an owner address", async () => {

@@ -377,12 +377,25 @@ export const ORDER_EVENT_LABEL: Record<OrderEventKind, string> = {
   EDIT: "Данните са редактирани",
 };
 
-export const EMAIL_STATUS_LABEL: Record<EmailStatus, string> = {
+const EMAIL_STATUS_LABEL: Record<EmailStatus, string> = {
   SENT: "имейл до купувача изпратен",
   FAILED: "имейлът до купувача не тръгна",
   SKIPPED: "имейл не е пратен — изпращането не е настроено",
   BOUNCED: "имейлът до купувача не е доставен",
 };
+
+const OWNER_EMAIL_STATUS_LABEL: Record<EmailStatus, string> = {
+  SENT: "имейл до продавача изпратен",
+  FAILED: "имейлът до продавача не тръгна",
+  SKIPPED: "имейл не е пратен — изпращането не е настроено",
+  BOUNCED: "имейлът до продавача не е доставен",
+};
+
+export function emailStatusLabel(kind: OrderEventKind, status: EmailStatus) {
+  return kind === "WITHDRAWAL_UNMATCHED"
+    ? OWNER_EMAIL_STATUS_LABEL[status]
+    : EMAIL_STATUS_LABEL[status];
+}
 
 export const ORDERS_STEP = 5;
 export const ORDERS_MAX = 100;

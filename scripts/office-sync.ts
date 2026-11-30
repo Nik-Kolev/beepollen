@@ -1,12 +1,19 @@
 import { existsSync } from "node:fs";
 
+import type { Carrier } from "@/generated/prisma/enums";
 import type { EcontOfficeRecord } from "@/lib/econt";
 import { fetchEcontOffices } from "@/lib/econt-nomenclature";
 import {
   readOfficeSnapshot,
-  SNAPSHOT_PATH,
+  SNAPSHOT_PATHS,
   writeOfficeSnapshot,
 } from "@/lib/office-snapshot";
+import { fetchSpeedyOffices } from "@/lib/speedy-nomenclature";
+
+const FETCHERS: Record<Carrier, () => Promise<EcontOfficeRecord[]>> = {
+  ECONT: () => fetchEcontOffices(),
+  SPEEDY: () => fetchSpeedyOffices(),
+};
 
 function byCode(offices: EcontOfficeRecord[]): Map<string, EcontOfficeRecord> {
   return new Map(offices.map((office) => [office.code, office]));
@@ -39,23 +46,37 @@ function report(previous: EcontOfficeRecord[], next: EcontOfficeRecord[]) {
 
 const MAX_SHRINK = 0.2;
 
+function carrierArgument(): Carrier {
+  const carrier = process.argv[2];
+
+  if (carrier !== "ECONT" && carrier !== "SPEEDY") {
+    throw new Error("Usage: office-sync.ts ECONT|SPEEDY");
+  }
+
+  return carrier;
+}
+
 async function main() {
-  const previous = existsSync(SNAPSHOT_PATH) ? readOfficeSnapshot() : [];
-  const next = await fetchEcontOffices();
+  const carrier = carrierArgument();
+  const path = SNAPSHOT_PATHS[carrier];
+  const previous = existsSync(path) ? readOfficeSnapshot(carrier) : [];
+  const next = await FETCHERS[carrier]();
 
   if (next.length === 0) {
-    throw new Error("Econt returned no offices; the snapshot was left alone");
+    throw new Error(
+      `${carrier} returned no offices; the snapshot was left alone`,
+    );
   }
 
   if (next.length < previous.length * (1 - MAX_SHRINK)) {
     throw new Error(
-      `Econt returned ${next.length} offices against ${previous.length} in the snapshot, which was left alone. Delete it to accept the smaller list.`,
+      `${carrier} returned ${next.length} offices against ${previous.length} in the snapshot, which was left alone. Delete it to accept the smaller list.`,
     );
   }
 
-  writeOfficeSnapshot(next);
+  writeOfficeSnapshot(carrier, next);
   report(previous, next);
-  console.log(`Wrote ${SNAPSHOT_PATH}. Review the diff before committing it.`);
+  console.log(`Wrote ${path}. Review the diff before committing it.`);
 }
 
 main().catch((error) => {

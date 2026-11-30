@@ -4,13 +4,12 @@ import path from "node:path";
 import { z } from "zod";
 
 import type { EcontOfficeRecord } from "@/lib/econt";
+import type { Carrier } from "@/generated/prisma/enums";
 
-export const SNAPSHOT_PATH = path.join(
-  process.cwd(),
-  "prisma",
-  "data",
-  "econt-offices.json",
-);
+export const SNAPSHOT_PATHS: Record<Carrier, string> = {
+  ECONT: path.join(process.cwd(), "prisma", "data", "econt-offices.json"),
+  SPEEDY: path.join(process.cwd(), "prisma", "data", "speedy-offices.json"),
+};
 
 const snapshotSchema = z.array(
   z.object({
@@ -25,8 +24,10 @@ const snapshotSchema = z.array(
   }),
 );
 
-export function readOfficeSnapshot(): EcontOfficeRecord[] {
-  return snapshotSchema.parse(JSON.parse(readFileSync(SNAPSHOT_PATH, "utf8")));
+export function readOfficeSnapshot(carrier: Carrier): EcontOfficeRecord[] {
+  return snapshotSchema.parse(
+    JSON.parse(readFileSync(SNAPSHOT_PATHS[carrier], "utf8")),
+  );
 }
 
 export function officeRow({ location, ...office }: EcontOfficeRecord) {
@@ -37,6 +38,13 @@ export function officeRow({ location, ...office }: EcontOfficeRecord) {
   };
 }
 
-export function writeOfficeSnapshot(offices: EcontOfficeRecord[]): void {
-  writeFileSync(SNAPSHOT_PATH, `${JSON.stringify(offices, null, 2)}\n`, "utf8");
+export function writeOfficeSnapshot(
+  carrier: Carrier,
+  offices: EcontOfficeRecord[],
+): void {
+  writeFileSync(
+    SNAPSHOT_PATHS[carrier],
+    `${JSON.stringify(offices, null, 2)}\n`,
+    "utf8",
+  );
 }

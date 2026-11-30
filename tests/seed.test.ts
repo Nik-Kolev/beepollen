@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { after, test } from "node:test";
 
+import { readOfficeSnapshot } from "@/lib/office-snapshot";
 import prisma from "@/lib/prisma";
 
 after(async () => {
@@ -44,4 +45,23 @@ test("re-seeding keeps the price and stock set in the admin, and restores the se
     });
     runScript("scripts/seed-test-fixtures.ts");
   }
+});
+
+test("each carrier's seed leaves the other carrier's offices alone", async () => {
+  for (const carrier of ["ECONT", "SPEEDY"] as const) {
+    const rows = await prisma.deliveryOffice.findMany({
+      where: { carrier },
+      select: { code: true },
+    });
+    const stored = new Set(rows.map((row) => row.code));
+
+    for (const office of readOfficeSnapshot(carrier)) {
+      assert.ok(stored.has(office.code), `${carrier} ${office.code} missing`);
+    }
+  }
+
+  const speedyRows = await prisma.deliveryOffice.count({
+    where: { carrier: "SPEEDY" },
+  });
+  assert.equal(speedyRows, readOfficeSnapshot("SPEEDY").length);
 });

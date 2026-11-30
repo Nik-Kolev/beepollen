@@ -158,6 +158,7 @@ runs out.
 | `npm run db:backup`        | Checked, dated copy; prunes old ones      |
 | `npm run email:count`      | Emails sent in the last 24 hours          |
 | `npm run econt:sync`       | Refresh the Econt office list             |
+| `npm run speedy:sync`      | Refresh the Speedy office list            |
 | `npm run customer:erase`   | Strip one customer's personal data        |
 | `npm run test:unit`        | Unit tests, own throwaway DB              |
 | `npm run test:e2e`         | E2E and accessibility tests               |

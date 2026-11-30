@@ -3,9 +3,9 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { OWNER_TODOS } from "@/lib/owner-todos";
+import { LAUNCH_TODOS } from "@/lib/launch-todos";
 
-const NOT_OWED = new Set(["src/lib/owner-todos.ts"]);
+const NOT_OWED = new Set(["src/lib/launch-todos.ts"]);
 
 function readFlat(file: string) {
   return readFileSync(file, "utf8").replace(/\s+/g, " ");
@@ -59,7 +59,7 @@ function todosIn(file: string) {
 
 test("every TODO in the source is covered by an item on the list", () => {
   const uncovered = walkedFiles().flatMap((file) => {
-    const markers = OWNER_TODOS.filter((item) =>
+    const markers = LAUNCH_TODOS.filter((item) =>
       item.files.includes(file),
     ).flatMap((item) => item.markers);
     return todosIn(file)
@@ -71,7 +71,7 @@ test("every TODO in the source is covered by an item on the list", () => {
 });
 
 test("every item on the list is still owed in each file it names", () => {
-  const filled = OWNER_TODOS.flatMap((item) =>
+  const filled = LAUNCH_TODOS.flatMap((item) =>
     item.files
       .filter((file) => {
         const todos = todosIn(file);
@@ -79,7 +79,7 @@ test("every item on the list is still owed in each file it names", () => {
       })
       .map((file) => `${item.text} — ${file}`),
   );
-  const unfound = OWNER_TODOS.flatMap((item) =>
+  const unfound = LAUNCH_TODOS.flatMap((item) =>
     item.markers
       .filter(
         (marker) => !item.files.some((file) => todosIn(file).includes(marker)),

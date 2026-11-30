@@ -68,10 +68,10 @@ out, and `e2e/about.spec.ts` asserts that. Showing it means dropping the
 `NODE_ENV` check in `(shop)/page.tsx` and restoring that spec's layout tests
 from git history.
 
-`OWNER_TODOS` in `src/lib/owner-todos.ts` lists every `TODO` still to be
+`LAUNCH_TODOS` in `src/lib/launch-todos.ts` lists every `TODO` still to be
 filled at launch — the publication date, the invented numbers — each item
 naming its files and the exact `TODO` text it stands for.
-`tests/owner-todos.test.ts` fails when a `TODO` under `src/` or in
+`tests/launch-todos.test.ts` fails when a `TODO` under `src/` or in
 `prisma/seed.ts` is covered by no item, or when an item's text is gone from its
 files — so a new `TODO:` joins that list in the same change, and a filled one
 leaves it. Markers are whole phrases compared for equality: a `TODO:` in page

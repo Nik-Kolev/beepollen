@@ -9,8 +9,8 @@ import {
   type OrderStepResult,
 } from "@/lib/admin-orders";
 import { requireAdmin } from "@/lib/admin-session";
-import { listEcontOffices } from "@/lib/delivery-offices";
-import type { EcontOffice } from "@/lib/offices";
+import { listOffices } from "@/lib/delivery-offices";
+import type { Office } from "@/lib/offices";
 import { listPublishedProductsForCart } from "@/lib/products";
 import {
   editOrderContact,
@@ -64,12 +64,12 @@ export async function previewOrderEdit(
 }
 
 export async function loadEditOptions(): Promise<{
-  offices: EcontOffice[];
+  offices: Office[];
   products: { slug: string; name: string }[];
 }> {
   await requireAdmin();
   const [offices, products] = await Promise.all([
-    listEcontOffices(),
+    listOffices(),
     listPublishedProductsForCart(),
   ]);
   return {

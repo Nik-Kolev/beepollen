@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { CheckoutForm } from "@/components/checkout-form";
 import { Container } from "@/components/container";
-import { listEcontOffices } from "@/lib/delivery-offices";
+import { listOffices } from "@/lib/delivery-offices";
 import { orderingOpen } from "@/lib/ordering";
 import { listPublishedProductsForCart } from "@/lib/products";
 
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 export default async function CheckoutPage() {
   const [products, offices] = await Promise.all([
     listPublishedProductsForCart(),
-    listEcontOffices(),
+    listOffices(),
   ]);
 
   return (

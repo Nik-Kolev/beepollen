@@ -7,7 +7,7 @@ import {
   deliveryPrice,
   LOCAL_DELIVERY_CITY,
 } from "@/lib/delivery";
-import { findEcontOffice } from "@/lib/delivery-offices";
+import { findOffice } from "@/lib/delivery-offices";
 import { officeLabel } from "@/lib/offices";
 import type { OrderChange } from "@/lib/order-change";
 import {
@@ -267,7 +267,7 @@ export async function editOrderContact(
   };
   if (deliveryChanged) {
     if (input.deliveryMethod === DeliveryMethod.ECONT_OFFICE) {
-      const found = await findEcontOffice(officeCode);
+      const found = await findOffice(officeCode);
       if (!found || found.city === LOCAL_DELIVERY_CITY) {
         return { ok: false, reason: "UNKNOWN_OFFICE" };
       }

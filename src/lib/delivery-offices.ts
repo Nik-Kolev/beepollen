@@ -1,10 +1,10 @@
 import { cache } from "react";
 
 import { LOCAL_DELIVERY_CITY } from "@/lib/delivery";
-import { officeLabel, sortOffices, type EcontOffice } from "@/lib/offices";
+import { officeLabel, sortOffices, type Office } from "@/lib/offices";
 import prisma from "@/lib/prisma";
 
-export const listEcontOffices = cache(async (): Promise<EcontOffice[]> => {
+export const listOffices = cache(async (): Promise<Office[]> => {
   const rows = await prisma.deliveryOffice.findMany({
     where: { carrier: "ECONT", city: { not: LOCAL_DELIVERY_CITY } },
     select: {
@@ -32,7 +32,7 @@ export const listEcontOffices = cache(async (): Promise<EcontOffice[]> => {
   return sortOffices(offices);
 });
 
-export function findEcontOffice(code: string) {
+export function findOffice(code: string) {
   return prisma.deliveryOffice.findUnique({
     where: {
       carrier_code: { carrier: "ECONT", code },

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { sortOffices, type EcontOfficeRecord } from "@/lib/offices";
+import { sortOffices, type OfficeRecord } from "@/lib/offices";
 
 const BASE_URL = "https://services.speedy.bg/officesmap_v2";
 
@@ -63,7 +63,7 @@ export function parseSearchResult(payload: unknown): number[] {
   });
 }
 
-export function parseOfficeDetails(payload: unknown): EcontOfficeRecord | null {
+export function parseOfficeDetails(payload: unknown): OfficeRecord | null {
   const parsed = detailsSchema.safeParse(payload);
 
   if (!parsed.success) {
@@ -114,7 +114,7 @@ export async function fetchSpeedyOffices({
   fetchImpl = fetch,
   timeoutMs = SPEEDY_TIMEOUT_MS,
   pause = () => new Promise((resolve) => setTimeout(resolve, PAUSE_MS)),
-}: Options = {}): Promise<EcontOfficeRecord[]> {
+}: Options = {}): Promise<OfficeRecord[]> {
   const ids = new Set<number>();
 
   for (const term of SEARCH_TERMS) {
@@ -138,7 +138,7 @@ export async function fetchSpeedyOffices({
     await pause();
   }
 
-  const offices: EcontOfficeRecord[] = [];
+  const offices: OfficeRecord[] = [];
 
   for (const officeId of ids) {
     const response = await fetchImpl(`${BASE_URL}/getOfficeDetails.php`, {

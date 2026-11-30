@@ -25,7 +25,7 @@ import {
 } from "@/components/form-styles";
 import { FIELD_ERROR, UNKNOWN_OFFICE } from "@/lib/checkout-messages";
 import { DeliveryMethod, LOCAL_DELIVERY_CITY } from "@/lib/delivery";
-import { type EcontOffice, officeLabel } from "@/lib/offices";
+import { type Office, officeLabel } from "@/lib/offices";
 import {
   changeText,
   ORDER_CHANGE_LABEL,
@@ -52,7 +52,7 @@ type Answers = {
 };
 
 type Options = {
-  offices: EcontOffice[];
+  offices: Office[];
   products: { slug: string; name: string }[];
 };
 

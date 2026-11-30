@@ -1,4 +1,4 @@
-export type EcontOffice = {
+export type Office = {
   code: string;
   name: string;
   label: string;
@@ -10,7 +10,7 @@ export type EcontOffice = {
   location: { lat: number; lng: number } | null;
 };
 
-export type EcontOfficeRecord = Omit<EcontOffice, "label">;
+export type OfficeRecord = Omit<Office, "label">;
 
 export const TODO_ECONT_TARIFF_CENTS = 590;
 
@@ -26,13 +26,13 @@ export function officeCount(total: number): string {
   return `${total} ${total === 1 ? "офис" : "офиса"}`;
 }
 
-export function listEcontCities(offices: EcontOffice[]): string[] {
+export function listCities(offices: Office[]): string[] {
   return [...new Set(offices.map((office) => office.city))].sort(
     collator.compare,
   );
 }
 
-export function sortOffices<T extends EcontOfficeRecord>(offices: T[]): T[] {
+export function sortOffices<T extends OfficeRecord>(offices: T[]): T[] {
   return [...offices].sort(
     (a, b) =>
       collator.compare(a.city, b.city) || collator.compare(a.name, b.name),

@@ -1,4 +1,4 @@
-type OwnerTodo = {
+type LaunchTodo = {
   text: string;
   files: string[];
   markers: string[];
@@ -8,7 +8,7 @@ const TERMS = "src/app/(shop)/terms/page.tsx";
 const PRIVACY = "src/app/(shop)/privacy/page.tsx";
 const COOKIES = "src/app/(shop)/cookies/page.tsx";
 
-export const OWNER_TODOS: OwnerTodo[] = [
+export const LAUNCH_TODOS: LaunchTodo[] = [
   {
     text: "The publication date of the terms, privacy and cookie pages.",
     files: [TERMS, PRIVACY, COOKIES],

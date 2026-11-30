@@ -46,7 +46,7 @@ test("the producers sit side by side on a wide screen and stack on a phone", asy
       items.map((item) => Math.round(item.getBoundingClientRect().top)),
     );
 
-  expect(tops).toHaveLength(2);
+  expect(tops).toHaveLength(PRODUCERS.length);
   if (isMobile) expect(tops[1]).toBeGreaterThan(tops[0]);
   else expect(tops[1]).toBe(tops[0]);
 });

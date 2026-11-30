@@ -8,7 +8,6 @@ const SECTIONS = [
   { href: "/admin/complaints", label: "Рекламации" },
   { href: "/admin/campaigns", label: "Кампании" },
   { href: "/admin/analytics", label: "Статистика" },
-  { href: "/admin/todo", label: "За попълване" },
 ] as const;
 
 export type AdminSection = (typeof SECTIONS)[number]["href"];

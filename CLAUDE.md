@@ -62,19 +62,15 @@ number, for the same reason; it is replaced by calculated Econt prices rather th
 corrected. Ask before inventing a number anywhere else.
 
 The home page's „За нас“ renders only under `next dev` until the owner's own
-text, asked for on `/admin/todo`, replaces the drafted bios in
+text replaces the drafted bios in
 `src/lib/producers.ts`: every build, the live site and the e2e suite included, leaves it
 out, and `e2e/about.spec.ts` asserts that. Showing it means dropping the
 `NODE_ENV` check in `(shop)/page.tsx` and restoring that spec's layout tests
 from git history.
 
-`/admin/todo` lists everything the owner still owes. Product fields are read
-from the database, and a product shows only when it owes one; the rest is
-`OWNER_TODOS` in `src/lib/owner-todos.ts`, each item naming its files and the
-exact `TODO` text it stands for. A `TODO` that is the developer's to fill at
-launch — the publication date, the invented numbers — sits in a
-`developerOnly` group: the test still counts it, the page never shows it, and
-it carries no `id`.
+`OWNER_TODOS` in `src/lib/owner-todos.ts` lists every `TODO` still to be
+filled at launch — the publication date, the invented numbers — each item
+naming its files and the exact `TODO` text it stands for.
 `tests/owner-todos.test.ts` fails when a `TODO` under `src/` or in
 `prisma/seed.ts` is covered by no item, or when an item's text is gone from its
 files — so a new `TODO:` joins that list in the same change, and a filled one
@@ -83,14 +79,6 @@ prose must be wrapped in `<Todo>` — the test refuses one outside it — and it
 phrase ends at `</Todo>`; one in a string ends at the closing quote; a `TODO_*`
 name is matched as a whole word — so no identifier may start with `TODO_`
 unless it is a placeholder.
-
-The owner answers on that page: every item with an `id`, and every owed field
-of each published product, has a field saved to
-`OwnerAnswer` under that key, and „Изтегли отговорите“ downloads them as JSON
-for the developer to move into the code by hand. Nothing reads an answer into
-the site. An item's `id` is its stored key, so renaming one orphans its
-answer; a removed question's answers stay in the table and the download,
-named by their key.
 
 The catalogue is pollen only. Honey and comb were seeded early against borrowed
 free-licensed photographs and removed once the catalogue settled on pollen alone
@@ -829,7 +817,7 @@ re-render on client navigation, and there is no `proxy.ts` to lean on. The
 sign-in callback also requires Google's `email_verified`. A session lasts 12
 hours from sign-in, however busy: `auth()` called with no arguments never
 writes the refreshed cookie, so the expiry is never pushed forward. A page passes its own
-path, `requireAdmin("/admin/todo")`, so a link to it survives the sign-in;
+path, `requireAdmin("/admin/products")`, so a link to it survives the sign-in;
 `adminReturnPath` accepts only a path under `/admin` and is applied both when
 the login page reads `next` and when the sign-in action does, since the action
 is a public endpoint.

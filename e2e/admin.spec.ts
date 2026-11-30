@@ -280,3 +280,23 @@ test("both admin pages ask search engines not to index them", async ({
   await expect(page).toHaveURL("/admin/orders");
   await expect(robots).toHaveAttribute("content", "noindex, nofollow");
 });
+
+test("the admin header fits a 320px screen without scrolling sideways", async ({
+  page,
+  context,
+  isMobile,
+}) => {
+  test.skip(
+    isMobile,
+    "Mobile emulation zooms out to fit wide content, so overflow never shows.",
+  );
+  await signInAs(context, TEST_ADMIN_EMAIL);
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/admin/orders");
+
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    ),
+  ).toBeLessThanOrEqual(0);
+});

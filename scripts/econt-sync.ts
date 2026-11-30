@@ -6,7 +6,7 @@ import {
   readOfficeSnapshot,
   SNAPSHOT_PATH,
   writeOfficeSnapshot,
-} from "@/lib/econt-snapshot";
+} from "@/lib/office-snapshot";
 
 function byCode(offices: EcontOfficeRecord[]): Map<string, EcontOfficeRecord> {
   return new Map(offices.map((office) => [office.code, office]));

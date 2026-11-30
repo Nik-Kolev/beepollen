@@ -1,4 +1,4 @@
-import { officeRow, readOfficeSnapshot } from "@/lib/econt-snapshot";
+import { officeRow, readOfficeSnapshot } from "@/lib/office-snapshot";
 import { assertPublishable } from "@/lib/food-information";
 import prisma from "@/lib/prisma";
 

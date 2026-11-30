@@ -1,4 +1,4 @@
-import { officeRow } from "@/lib/econt-snapshot";
+import { officeRow } from "@/lib/office-snapshot";
 import prisma from "@/lib/prisma";
 
 import { FIXTURE_OFFICES } from "../tests/support/fixture-offices";

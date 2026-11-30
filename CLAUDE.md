@@ -61,12 +61,9 @@ tariff, `TODO_ECONT_TARIFF_CENTS` in `src/lib/econt.ts`, is another invented
 number, for the same reason; it is replaced by calculated Econt prices rather than
 corrected. Ask before inventing a number anywhere else.
 
-The home page's „За нас“ renders only under `next dev` until the owner's own
-text replaces the drafted bios in
-`src/lib/producers.ts`: every build, the live site and the e2e suite included, leaves it
-out, and `e2e/about.spec.ts` asserts that. Showing it means dropping the
-`NODE_ENV` check in `(shop)/page.tsx` and restoring that spec's layout tests
-from git history.
+`ABOUT_TEXT` in `src/lib/producers.ts`, the home page's „За нас“, is the
+owner's own text with only its spelling and punctuation fixed: it is never
+reworded, and a sentence he has not explained stays as he wrote it.
 
 `LAUNCH_TODOS` in `src/lib/launch-todos.ts` lists every `TODO` still to be
 filled at launch — the publication date, the invented numbers — each item

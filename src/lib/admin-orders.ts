@@ -372,6 +372,8 @@ export const ORDER_EVENT_LABEL: Record<OrderEventKind, string> = {
   COLLECT: "Прибрана",
   UNDO: "Стъпката е отменена",
   WITHDRAWN: "Заявен отказ от купувача",
+  WITHDRAWAL_UNMATCHED:
+    "Неприет отказ — телефонът или имейлът не съвпаднаха (поръчка → въведено)",
   EDIT: "Данните са редактирани",
 };
 
@@ -591,7 +593,6 @@ const ORDER_DETAIL = {
   officeStreet: true,
   itemsCents: true,
   deliveryCents: true,
-  codFeeCents: true,
   totalCents: true,
   items: {
     orderBy: { id: "asc" },

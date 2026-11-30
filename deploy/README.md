@@ -17,6 +17,15 @@ apt-get update
 apt-get -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold upgrade
 ```
 
+They reboot the box at 04:00 when an update needs it, since a new kernel or
+libc is otherwise never loaded; the app's `unless-stopped` brings it back:
+
+```bash
+printf 'Unattended-Upgrade::Automatic-Reboot "true";\nUnattended-Upgrade::Automatic-Reboot-Time "04:00";\n' \
+  > /etc/apt/apt.conf.d/52unattended-reboot
+apt-config dump | grep Automatic-Reboot
+```
+
 A 4 GB swap file, kept for spikes:
 
 ```bash
@@ -78,7 +87,16 @@ Root and passwords off, in a drop-in that sorts first so it wins:
 ```bash
 printf "PermitRootLogin no\nPasswordAuthentication no\nKbdInteractiveAuthentication no\n" \
   | sudo tee /etc/ssh/sshd_config.d/00-beepollen.conf
+printf "AllowTcpForwarding no\nAllowAgentForwarding no\nX11Forwarding no\n" \
+  | sudo tee /etc/ssh/sshd_config.d/10-no-forwarding.conf
 sudo sshd -t && sudo systemctl reload ssh
+```
+
+Forwarding is off because nothing tunnels through the box. Root's copy of the
+key goes once `deploy`'s login works from a fresh session:
+
+```bash
+sudo truncate -s 0 /root/.ssh/authorized_keys
 ```
 
 ## 2. DNS
@@ -135,12 +153,24 @@ which reads as an outage. That limit counts whole addresses: if the droplet
 is ever given an IPv6 address, one client holds a /64 of them and each gets
 its own allowance, so key the zone on the /64 before adding an AAAA record.
 The access log writes an IPv4 address with its last block zeroed and an IPv6
-one as its first two groups, which `/privacy` relies on to leave it out, and
-the path without its query string, so an unsubscribe link's token stays out
-of it; each server block sets it, since one at the site's top level would add
-a second log beside `nginx.conf`'s full-IP one. `error.log` still names the
-full address and the request with its query string, on errors only — an
-upstream that is down during a deploy, a request over the rate limit.
+one as its first two groups, and both the path and the referrer without their
+query strings, so an unsubscribe link's token and an admin search's `?q=`
+stay out of it; each server block sets it, since one
+at the site's top level would add a second log beside `nginx.conf`'s full-IP
+one. `error.log` still names the full address and the request with its query
+string, on errors only — an upstream that is down during a deploy, a request
+over the rate limit. `/privacy` describes both logs and their 15 days, the
+nginx package's logrotate keeping 14 daily files, so a change to either
+changes it. That package ships `notifempty`, which skips an empty log on its
+day, so a rarely written `error.log` would keep its last errors past the 15
+days; switch it to `ifempty` and check the result:
+
+```bash
+sudo sed -i 's/^\tnotifempty$/\tifempty/' /etc/logrotate.d/nginx
+grep -cw ifempty /etc/logrotate.d/nginx
+sudo logrotate -d /etc/logrotate.d/nginx
+```
+
 Security headers come from `next.config.ts`, not from here, so they are not
 sent twice.
 
@@ -187,9 +217,17 @@ README's `stop web` and copy steps, without its `up -d`, which would start the
 newer image and migrate the restored database again — and only then runs the
 script with the old tag. In that order the script's own backup copies the
 restored database rather than replacing the day's pre-migration copy with the
-migrated one. The replaced images stay on disk for rollbacks; `docker image
-prune` deletes them, so it is a deliberate step of its own, never part of a
-deploy.
+migrated one. Once the site answers, the script keeps the three most recently
+built images of each kind on disk, plus any image a container still uses, such
+as an older build just rolled back to, and removes the rest with any untagged
+layers; a rollback further back pulls its tag from GHCR again, which
+`deploy.sh` does first anyway. A removal that fails only warns, since the new
+build is already live by then.
+
+Each container's log is capped at three files of 10 MB in
+`compose.prod.yaml`, since Docker's default `json-file` driver never rotates.
+The cap applies to containers created after the file changed, so the first
+deploy with it, which recreates them, is what brings the running ones under it.
 
 Every push to `main` also runs it from GitHub: `image.yml`'s `deploy` job
 waits for both images, then logs in as `deploy` with a key whose

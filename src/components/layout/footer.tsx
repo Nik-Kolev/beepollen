@@ -38,7 +38,7 @@ export function Footer() {
             </a>
           </div>
 
-          <div className="md:pt-6">
+          <div className="md:pt-6 md:text-center">
             <h2 className={COLUMN_HEADING}>Доставка и плащане</h2>
             <ul
               role="list"
@@ -123,6 +123,14 @@ export function Footer() {
                   className="inline-flex min-h-11 items-center underline underline-offset-4 hover:no-underline"
                 >
                   Откажете се от договора тук
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/complaint"
+                  className="inline-flex min-h-11 items-center underline underline-offset-4 hover:no-underline"
+                >
+                  Рекламация
                 </Link>
               </li>
             </ul>

@@ -34,7 +34,7 @@ export function Header() {
               aria-hidden="true"
               className="shrink-0"
             >
-              <OwnerEmblem className="w-13" />
+              <OwnerEmblem className="w-10 min-[360px]:w-13" />
             </Link>
             <Link href="/" className="font-head mx-auto sm:mx-0">
               <span className="block text-xl leading-none font-bold">
@@ -42,7 +42,7 @@ export function Header() {
                 <span className="text-brand mr-0.5 text-2xl italic">&amp;</span>{" "}
                 Н Димитрови
               </span>
-              <span className="text-ink-soft mt-1 -mr-[0.2em] block text-center font-sans text-xs font-medium tracking-[0.2em] uppercase">
+              <span className="text-ink-soft mt-1 -mr-[0.15em] block text-center font-sans text-xs font-medium tracking-[0.15em] uppercase min-[360px]:-mr-[0.2em] min-[360px]:tracking-[0.2em]">
                 пчелни продукти
               </span>
             </Link>

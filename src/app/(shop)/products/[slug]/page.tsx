@@ -12,7 +12,7 @@ import {
   getPublishedProductBySlug,
   listPublishedProductSlugs,
 } from "@/lib/products";
-import { SITE_URL } from "@/lib/site";
+import { OPEN_GRAPH, SELLER, SITE_URL } from "@/lib/site";
 
 export async function generateStaticParams() {
   const products = await listPublishedProductSlugs();
@@ -36,10 +36,11 @@ export async function generateMetadata({
     description: product.summary,
     alternates: { canonical: path },
     openGraph: {
+      ...OPEN_GRAPH,
       title: product.name,
       description: product.summary,
       url: path,
-      images: image ? [{ url: image.path, alt: image.alt }] : undefined,
+      images: image ? [{ url: image.path, alt: image.alt }] : OPEN_GRAPH.images,
     },
   };
 }
@@ -63,6 +64,7 @@ export default async function ProductPage({
     ["Условия на съхранение", product.storage],
     ["Срок на годност", product.bestBefore],
     ["Алергени", product.allergenInfo],
+    ["Производител", `${SELLER.name}, ${SELLER.address}`],
   ];
   const productInformation = information.filter(
     (row): row is [string, string] => row[1] !== null,
@@ -79,6 +81,22 @@ export default async function ProductPage({
         "@type": "QuantitativeValue",
         value: product.netWeightGrams,
         unitCode: "GRM",
+      },
+    }),
+    ...(product.priceCents > 0 && {
+      offers: {
+        "@type": "Offer",
+        url: new URL(`/products/${product.slug}`, SITE_URL).href,
+        price: (product.priceCents / 100).toFixed(2),
+        priceCurrency: "EUR",
+        ...(product.promotionEndsOn && {
+          priceValidUntil: product.promotionEndsOn,
+        }),
+        availability:
+          product.stock === "NONE"
+            ? "https://schema.org/OutOfStock"
+            : "https://schema.org/InStock",
+        itemCondition: "https://schema.org/NewCondition",
       },
     }),
   };
@@ -114,6 +132,8 @@ export default async function ProductPage({
             <ProductPrice
               priceCents={product.priceCents}
               regularPriceCents={product.regularPriceCents}
+              netWeightGrams={product.netWeightGrams}
+              promotionEndsOn={product.promotionEndsOn}
               size="page"
             />
 

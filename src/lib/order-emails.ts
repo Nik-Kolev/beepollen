@@ -6,10 +6,13 @@ import {
   orderSentEmail,
   orderUpdatedEmail,
   ownerNotificationEmail,
+  ownerUnmatchedWithdrawalEmail,
   ownerWithdrawalEmail,
+  ownerWithdrawalUnacknowledgedEmail,
   withdrawalReceivedEmail,
 } from "@/lib/email/templates";
 import { sendEmail, type Sent } from "@/lib/email/transport";
+import { parseOrderChanges } from "@/lib/order-change";
 import prisma from "@/lib/prisma";
 import {
   isSubscribed,
@@ -45,7 +48,6 @@ async function loadOrder(reference: string) {
         select: { name: true, quantity: true, unitPriceCents: true },
       },
       deliveryCents: true,
-      codFeeCents: true,
       totalCents: true,
       officeName: true,
       officeStreet: true,
@@ -63,7 +65,6 @@ async function loadOrder(reference: string) {
     email: order.customer.email,
     items: order.items,
     deliveryCents: order.deliveryCents,
-    codFeeCents: order.codFeeCents,
     totalCents: order.totalCents,
     office:
       order.officeName && order.officeStreet
@@ -219,10 +220,13 @@ export function sendEditEmail(
   });
 }
 
+export const WITHDRAWAL_RETRY_DELAYS_MS = [60_000, 300_000, 900_000];
+
 export function sendWithdrawalEmails(
   reference: string,
   send: Send = sendEmail,
   ownerEmail = process.env.OWNER_EMAIL,
+  retryDelaysMs = WITHDRAWAL_RETRY_DELAYS_MS,
 ) {
   return report(`withdrawal ${reference}`, async () => {
     const loaded = await loadOrder(reference);
@@ -238,18 +242,23 @@ export function sendWithdrawalEmails(
       email: data.email,
     };
 
-    const sent = await send({
-      to: data.email,
-      message: withdrawalReceivedEmail(withdrawal),
-      idempotencyKey: `withdrawal/${reference}`,
-    });
     const event = await latestEvent(order.id, "WITHDRAWN");
-    if (event) {
-      await prisma.orderEvent.update({
-        where: { id: event.id },
-        data: recorded(sent),
+    const acknowledge = async () => {
+      const sent = await send({
+        to: data.email,
+        message: withdrawalReceivedEmail(withdrawal),
+        idempotencyKey: `withdrawal/${reference}`,
       });
-    }
+      if (event) {
+        await prisma.orderEvent.update({
+          where: { id: event.id },
+          data: recorded(sent),
+        });
+      }
+      return sent;
+    };
+
+    let sent = await acknowledge();
 
     if (ownerEmail) {
       await send({
@@ -261,5 +270,55 @@ export function sendWithdrawalEmails(
         idempotencyKey: `owner-withdrawal/${reference}`,
       });
     }
+
+    for (const delayMs of retryDelaysMs) {
+      if (sent.status !== "FAILED") return;
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+      sent = await acknowledge();
+    }
+
+    if (sent.status === "FAILED" && ownerEmail) {
+      await send({
+        to: ownerEmail,
+        message: ownerWithdrawalUnacknowledgedEmail(withdrawal),
+        idempotencyKey: `owner-withdrawal-unacknowledged/${reference}`,
+      });
+    }
+  });
+}
+
+export function sendUnmatchedWithdrawalEmail(
+  eventId: number,
+  send: Send = sendEmail,
+  ownerEmail = process.env.OWNER_EMAIL,
+) {
+  return report(`unmatched withdrawal ${eventId}`, async () => {
+    if (!ownerEmail) return;
+    const event = await prisma.orderEvent.findUnique({
+      where: { id: eventId },
+      select: {
+        kind: true,
+        changes: true,
+        order: { select: { reference: true, contactPhone: true } },
+      },
+    });
+    if (!event || event.kind !== "WITHDRAWAL_UNMATCHED") return;
+
+    const typed = { name: "", phone: "", email: "" };
+    for (const change of parseOrderChanges(event.changes)) {
+      if (change.field in typed && typeof change.to === "string") {
+        typed[change.field as keyof typeof typed] = change.to;
+      }
+    }
+
+    await send({
+      to: ownerEmail,
+      message: ownerUnmatchedWithdrawalEmail({
+        reference: event.order.reference,
+        orderPhone: event.order.contactPhone,
+        typed,
+      }),
+      idempotencyKey: `owner-withdrawal-unmatched/${eventId}`,
+    });
   });
 }

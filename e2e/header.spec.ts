@@ -133,4 +133,34 @@ test.describe("on a phone", () => {
 
     expect(name.x + name.width + ring).toBeLessThanOrEqual(bee.x);
   });
+
+  test("at 320 px the wordmark keeps its subtitle on one line and clear of the cart's bee", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto("/");
+
+    const lines = await wordmark(page).evaluate((element) =>
+      [...element.children].map((line) => {
+        const range = document.createRange();
+        range.selectNodeContents(line);
+        const { left, right, top, bottom } = range.getBoundingClientRect();
+        const rows = new Set(
+          [...range.getClientRects()].map((rect) => Math.round(rect.top)),
+        ).size;
+        return { left, right, top, bottom, rows };
+      }),
+    );
+    const bee = await box(cartBee(page));
+
+    expect(lines).toHaveLength(2);
+    expect(lines[1].rows).toBe(1);
+    for (const line of lines) {
+      const across =
+        Math.min(line.right, bee.x + bee.width) - Math.max(line.left, bee.x);
+      const down =
+        Math.min(line.bottom, bee.y + bee.height) - Math.max(line.top, bee.y);
+      expect(Math.min(across, down)).toBeLessThanOrEqual(0);
+    }
+  });
 });

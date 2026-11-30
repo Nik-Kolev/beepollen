@@ -21,7 +21,6 @@ test("an anonymous visitor to /admin is sent to the login page", async ({
 for (const [name, path] of [
   ["the order list", "/admin/orders"],
   ["the statistics page", "/admin/analytics"],
-  ["the todo page", "/admin/todo"],
 ] as const) {
   test(`an anonymous visitor to ${name} is sent to the login page, which will return there`, async ({
     page,
@@ -38,7 +37,7 @@ test("signing in from a login link asks Auth.js to return to the page it names",
   context,
 }) => {
   await page.route("https://accounts.google.com/**", (route) => route.abort());
-  await page.goto("/admin/todo");
+  await page.goto("/admin/products");
 
   await page.getByRole("button", { name: "Вход с Google" }).click();
 
@@ -50,7 +49,7 @@ test("signing in from a login link asks Auth.js to return to the page it names",
       )?.value;
       return value && decodeURIComponent(value);
     })
-    .toMatch(/\/admin\/todo$/);
+    .toMatch(/\/admin\/products$/);
 });
 
 test("a signed-in admin following a login link is sent on to the page it names", async ({
@@ -59,9 +58,9 @@ test("a signed-in admin following a login link is sent on to the page it names",
 }) => {
   await signInAs(context, TEST_ADMIN_EMAIL);
 
-  await page.goto(loginFor("/admin/todo"));
+  await page.goto(loginFor("/admin/products"));
 
-  await expect(page).toHaveURL("/admin/todo");
+  await expect(page).toHaveURL("/admin/products");
 });
 
 test("a login link naming a page outside the admin returns to the admin instead", async ({
@@ -207,6 +206,27 @@ test("a valid session for an address no longer on the list is refused", async ({
   );
 });
 
+test("a session the server issues lasts 12 hours, not Auth.js's default 30 days", async ({
+  context,
+}) => {
+  await signInAs(context, TEST_ADMIN_EMAIL);
+  const before = Date.now();
+
+  const response = await context.request.get("/api/auth/session");
+
+  expect((await response.json()).user?.email).toBe(TEST_ADMIN_EMAIL);
+  const issued = response
+    .headersArray()
+    .filter(({ name }) => name.toLowerCase() === "set-cookie")
+    .map(({ value }) => value)
+    .find((value) => value.startsWith("authjs.session-token="));
+  const expires = issued?.match(/Expires=([^;]+)/i)?.[1];
+  expect(expires).toBeDefined();
+  const hours = (Date.parse(expires!) - before) / 3_600_000;
+  expect(hours).toBeGreaterThan(11.9);
+  expect(hours).toBeLessThan(12.1);
+});
+
 test("a sign-in Google refused shows the no-access message", async ({
   page,
 }) => {
@@ -259,4 +279,24 @@ test("both admin pages ask search engines not to index them", async ({
   await page.goto("/admin/orders");
   await expect(page).toHaveURL("/admin/orders");
   await expect(robots).toHaveAttribute("content", "noindex, nofollow");
+});
+
+test("the admin header fits a 320px screen without scrolling sideways", async ({
+  page,
+  context,
+  isMobile,
+}) => {
+  test.skip(
+    isMobile,
+    "Mobile emulation zooms out to fit wide content, so overflow never shows.",
+  );
+  await signInAs(context, TEST_ADMIN_EMAIL);
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/admin/orders");
+
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    ),
+  ).toBeLessThanOrEqual(0);
 });

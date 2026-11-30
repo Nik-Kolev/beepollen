@@ -10,7 +10,7 @@ import {
   ownerNotificationEmail,
   withdrawalReceivedEmail,
 } from "@/lib/email/templates";
-import { COD_FEE_LABEL, LOCAL_DELIVERY_CITY } from "@/lib/delivery";
+import { LOCAL_DELIVERY_CITY } from "@/lib/delivery";
 import { escapeHtml } from "@/lib/email/layout";
 import { type EmailClient, sendEmail } from "@/lib/email/transport";
 import { EMAIL_WARNING_LIMIT, emailUsage } from "@/lib/email/usage";
@@ -25,11 +25,17 @@ import prisma from "@/lib/prisma";
 import { CONTACT_EMAIL, OWNER_PHONE, SELLER, SITE_URL } from "@/lib/site";
 import {
   CONFORMITY,
+  DISPUTE_APPLICATION,
+  DISPUTE_BODIES,
   LOCAL_RETURN,
   OFFICE_RETURN,
   REFUND_TERMS,
   RETURN_TERMS,
   SEALED_PACKAGES,
+  WITHDRAWAL_BY_FORM,
+  WITHDRAWAL_BY_STATEMENT,
+  WITHDRAWAL_DEADLINE,
+  WITHDRAWAL_FORM,
   WITHDRAWAL_RIGHT,
 } from "@/lib/withdrawal-terms";
 
@@ -49,8 +55,7 @@ const ORDER: OrderEmailData = {
     { name: "Пчелен прашец 1 кг", quantity: 1, unitPriceCents: 2200 },
   ],
   deliveryCents: 590,
-  codFeeCents: 250,
-  totalCents: 5440,
+  totalCents: 5190,
   office: OFFICE,
 };
 
@@ -58,7 +63,6 @@ const LOCAL_ORDER: OrderEmailData = {
   ...ORDER,
   office: null,
   deliveryCents: 0,
-  codFeeCents: 0,
   totalCents: 4600,
 };
 
@@ -164,9 +168,8 @@ test("the accepted email lists each line, the delivery and the total", () => {
     assert.ok(body.includes("Пчелен прашец 1 кг"));
     assert.ok(body.includes(formatPrice(2400)));
     assert.ok(body.includes(formatPrice(590)));
-    assert.ok(body.includes(COD_FEE_LABEL));
-    assert.ok(body.includes(formatPrice(250)));
-    assert.ok(body.includes(formatPrice(5440)));
+    assert.ok(body.includes(formatPrice(5190)));
+    assert.ok(!body.includes("Такса"));
     assert.ok(body.includes("Павликени, пл. Стефан Караджа №16"));
     assert.ok(body.includes("Плащате при получаване."));
     assert.ok(body.includes(`${SITE_URL}/withdraw`));
@@ -181,7 +184,6 @@ test("an accepted order for Popovo promises a phone call and free delivery", () 
     assert.match(body, /[Бб]езплатна/);
     assert.ok(!body.includes("до офис на Еконт:"));
     assert.ok(!body.includes(`Еконт, ${OFFICE.name}`));
-    assert.ok(!body.includes(COD_FEE_LABEL));
   }
 });
 
@@ -247,7 +249,7 @@ test("the withdrawal email restates the phone and the email of the order withdra
   }
 });
 
-test("the accepted order carries the seller and the same withdrawal terms as /terms", () => {
+test("the accepted order carries the seller and the same withdrawal terms, dispute bodies and withdrawal form as /terms", () => {
   const { html, text } = orderAcceptedEmail(ORDER);
 
   for (const body of [html, text]) {
@@ -259,9 +261,20 @@ test("the accepted order carries the seller and the same withdrawal terms as /te
     for (const sentence of [
       WITHDRAWAL_RIGHT,
       SEALED_PACKAGES,
+      WITHDRAWAL_BY_FORM,
+      WITHDRAWAL_BY_STATEMENT,
+      WITHDRAWAL_DEADLINE,
       RETURN_TERMS,
       REFUND_TERMS,
       CONFORMITY,
+      DISPUTE_BODIES,
+      DISPUTE_APPLICATION.lead,
+      DISPUTE_APPLICATION.label,
+      DISPUTE_APPLICATION.href,
+      WITHDRAWAL_FORM.title,
+      WITHDRAWAL_FORM.intro,
+      ...WITHDRAWAL_FORM.lines,
+      WITHDRAWAL_FORM.note,
     ]) {
       assert.ok(body.includes(sentence), sentence);
     }
@@ -282,21 +295,25 @@ test("the accepted order carries the EU's legal guarantee notice and its links",
   assert.ok(text.includes(YOUR_EUROPE_GUARANTEES.href));
 });
 
-test("the cancelled email gives the reason and the shop's phone", () => {
+test("the cancelled email names no reason the owner did not give, and gives the shop's phone", () => {
   const { html, text } = orderCancelledEmail(ORDER);
 
   for (const body of [html, text]) {
-    assert.ok(body.includes("защото продуктът свърши"));
+    assert.ok(
+      body.includes(
+        `Поръчка ${ORDER.reference} е анулирана и няма да бъде изпратена.`,
+      ),
+    );
+    assert.ok(!body.includes("защото"));
     assert.ok(body.includes(OWNER_PHONE.display));
   }
 });
 
-test("an order cancelled after the buyer withdrew is never blamed on stock", () => {
+test("an order cancelled after the buyer withdrew says so", () => {
   const { html, text } = orderCancelledEmail(ORDER, true);
 
   for (const body of [html, text]) {
     assert.ok(body.includes("е анулирана след отказа ви"));
-    assert.ok(!body.includes("продуктът свърши"));
   }
 });
 
@@ -304,7 +321,7 @@ test("the sent email names the office and the sum to pay on collection", () => {
   const { text } = orderSentEmail({ ...ORDER, office: OFFICE });
 
   assert.ok(text.includes("Павликени, пл. Стефан Караджа №16"));
-  assert.ok(text.includes(`При получаване ще платите ${formatPrice(5440)}.`));
+  assert.ok(text.includes(`При получаване ще платите ${formatPrice(5190)}.`));
 });
 
 test("an accepted order says nothing about a subscription unless given an unsubscribe link", () => {

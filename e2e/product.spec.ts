@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
 import { ORGANIC } from "@/lib/organic";
+import { SELLER } from "@/lib/site";
 import { productPhotoTransitionName } from "@/lib/view-transition";
 
 const PUBLISHED_SLUG = "pchelen-prashets-500g";
@@ -106,6 +107,14 @@ test("the product page serves its data", async ({ page }) => {
     page.getByRole("term").filter({ hasText: "Нетно количество" }),
   ).toBeVisible();
   await expect(page.getByText("500 г", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("term").filter({ hasText: "Производител" }),
+  ).toBeVisible();
+  await expect(
+    page
+      .getByRole("definition")
+      .filter({ hasText: `${SELLER.name}, ${SELLER.address}` }),
+  ).toBeVisible();
 });
 
 test("the gallery swaps the main image", async ({ page }) => {
@@ -143,7 +152,41 @@ test("the product page carries valid Product structured data", async ({
   expect(jsonLd.name).toBe("Пчелен прашец 500 г");
   expect(jsonLd.image).toHaveLength(2);
   expect(jsonLd.weight).toMatchObject({ value: 500, unitCode: "GRM" });
-  expect(jsonLd.offers).toBeUndefined();
+  expect(jsonLd.offers).toMatchObject({
+    "@type": "Offer",
+    price: "24.50",
+    priceCurrency: "EUR",
+    availability: "https://schema.org/InStock",
+  });
+});
+
+test("a pack lighter than a kilogram shows its price per kilogram on its card and page; the kilogram pack does not", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const card = (name: string) =>
+    page
+      .getByRole("article")
+      .filter({ has: page.getByRole("heading", { name, exact: true }) });
+  await expect(
+    card("Пчелен прашец 500 г").getByText("49,00 €/кг", { exact: true }),
+  ).toBeVisible();
+  const kiloCard = card("Пчелен прашец 1 кг");
+  await expect(kiloCard.getByText("45,90 €", { exact: true })).toBeVisible();
+  await expect(kiloCard.getByText(/\/кг/)).toHaveCount(0);
+
+  await page.goto(`/products/${PUBLISHED_SLUG}`);
+  await expect(
+    page.getByRole("main").getByText("49,00 €/кг", { exact: true }),
+  ).toBeVisible();
+
+  await page.goto("/products/pchelen-prashets-1kg");
+  const kiloPage = page.getByRole("main");
+  await expect(
+    kiloPage.getByRole("heading", { level: 1, name: "Пчелен прашец 1 кг" }),
+  ).toBeVisible();
+  await expect(kiloPage.getByText("45,90 €", { exact: true })).toBeVisible();
+  await expect(kiloPage.getByText(/\/кг/)).toHaveCount(0);
 });
 
 test("a card's photo morphs into the product page's photo", async ({

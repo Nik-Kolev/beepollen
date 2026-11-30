@@ -36,13 +36,17 @@ The owner's phone is a real fact he supplied and lives once, as `OWNER_PHONE` in
 `src/lib/site.ts`; every page that shows it reads it from there. The shop's
 contact address, `CONTACT_EMAIL`, lives beside it the same way, and so does
 `SELLER` — the name, address and ЕИК that `/terms`, `/privacy` and the order
-confirmation print, and the legal status `/terms` prints.
+confirmation print, the name and address of the product pages' „Производител“
+row, and the legal status `/terms` prints.
 
-On a withdrawal the refund covers the goods only: the delivery and the
-cash-on-delivery fee, paid to the courier, are not refunded. That stands until
-the owner answers `return-costs` on `/admin/todo`, and was chosen knowing that
-ЗЗП чл. 54, ал. 1 likely requires the cheapest standard delivery back. `/terms`
-and the order confirmation say it in the same words and change together.
+On a withdrawal the refund covers the goods only: the delivery, paid to the
+courier, is not refunded. The owner chose
+that on 18 Nov 2026, told that ЗЗП чл. 54, ал. 1 likely requires the cheapest
+standard delivery back. That, the withdrawal terms the confirmation repeats,
+the dispute bodies and the model withdrawal form are constants in
+`src/lib/withdrawal-terms.ts`, which `/terms` and the order confirmation both
+render, since ЗЗП чл. 49, ал. 8 has the confirmation repeat all that чл. 47,
+ал. 1 lists.
 
 Prices are the single exception, added because checkout cannot be tested against
 a catalogue that costs nothing. They live in the seed's `TODO_PRICE` object,
@@ -55,25 +59,16 @@ zero-price draft the tests need is not in the seed:
 seeding, so it never reaches a database anyone reviews. The Econt
 tariff, `TODO_ECONT_TARIFF_CENTS` in `src/lib/econt.ts`, is another invented
 number, for the same reason; it is replaced by calculated Econt prices rather than
-corrected. `TODO_COD_FEE_CENTS` in `src/lib/delivery.ts` is the cash-on-delivery
-fee, one for every carrier, invented for the same reason and replaced by the
-carriers' own fees. Ask before inventing a number anywhere else.
+corrected. Ask before inventing a number anywhere else.
 
-The home page's „За нас“ renders only under `next dev` until the owner's own
-text, asked for on `/admin/todo`, replaces the drafted bios in
-`src/lib/producers.ts`: every build, the live site and the e2e suite included, leaves it
-out, and `e2e/about.spec.ts` asserts that. Showing it means dropping the
-`NODE_ENV` check in `(shop)/page.tsx` and restoring that spec's layout tests
-from git history.
+`ABOUT_TEXT` in `src/lib/producers.ts`, the home page's „За нас“, is the
+owner's own text with only its spelling and punctuation fixed: it is never
+reworded, and a sentence he has not explained stays as he wrote it.
 
-`/admin/todo` lists everything the owner still owes. Product fields are read
-from the database, and a product shows only when it owes one; the rest is
-`OWNER_TODOS` in `src/lib/owner-todos.ts`, each item naming its files and the
-exact `TODO` text it stands for. A `TODO` that is the developer's to fill at
-launch — the publication date, the invented numbers — sits in a
-`developerOnly` group: the test still counts it, the page never shows it, and
-it carries no `id`.
-`tests/owner-todos.test.ts` fails when a `TODO` under `src/` or in
+`LAUNCH_TODOS` in `src/lib/launch-todos.ts` lists every `TODO` still to be
+filled at launch — the publication date, the invented numbers — each item
+naming its files and the exact `TODO` text it stands for.
+`tests/launch-todos.test.ts` fails when a `TODO` under `src/` or in
 `prisma/seed.ts` is covered by no item, or when an item's text is gone from its
 files — so a new `TODO:` joins that list in the same change, and a filled one
 leaves it. Markers are whole phrases compared for equality: a `TODO:` in page
@@ -81,14 +76,6 @@ prose must be wrapped in `<Todo>` — the test refuses one outside it — and it
 phrase ends at `</Todo>`; one in a string ends at the closing quote; a `TODO_*`
 name is matched as a whole word — so no identifier may start with `TODO_`
 unless it is a placeholder.
-
-The owner answers on that page: every item with an `id`, and every owed field
-of each published product, has a field saved to
-`OwnerAnswer` under that key, and „Изтегли отговорите“ downloads them as JSON
-for the developer to move into the code by hand. Nothing reads an answer into
-the site. An item's `id` is its stored key, so renaming one orphans its
-answer; a removed question's answers stay in the table and the download,
-named by their key.
 
 The catalogue is pollen only. Honey and comb were seeded early against borrowed
 free-licensed photographs and removed once the catalogue settled on pollen alone
@@ -126,6 +113,12 @@ comparing at small sizes. Its link is `tabIndex={-1}` and `aria-hidden`, so the
 wordmark stays the one home link keyboard and screen-reader users meet — a single
 link spanning both put the mobile focus ring over the cart's bee.
 
+`CartLink`'s `pl-[25px]` reserves the cart bee's `-left-[25px]` overhang, so the
+wordmark centres beside the bee rather than under it; the two change together.
+At 320 px the wordmark then fits only with the emblem at `w-10` and the
+subtitle's tracking at `0.15em`, which is why both shrink below 360 px — with
+less spare width, CI's Linux font rendering wraps the subtitle.
+
 The footer's hive offset and the grid's `pr-*` reserve are one setting in two
 places. The hive is absolute against the footer while the text is inset inside a
 container that stops growing at `max-w-6xl`, so past that width the page margin
@@ -136,6 +129,19 @@ The sticky header's height is written into three other places: `scroll-pt-24
 sm:scroll-pt-20` on `<html>`, which keeps anchor targets and focused fields out
 from under it, and the checkout summary's `lg:top-20`. A taller header needs all
 three raised with it, or a focused field hides beneath it with no warning.
+The floating back-to-top button does the same at the bottom: while it shows it
+sets `scroll-padding-bottom: 5rem` on `<html>`, its size and offset plus a
+margin, so a bigger or higher button raises it too. It is not a class on
+`<html>` because a permanent bottom padding moved the catalogue's restored
+scroll position.
+
+Back-to-top scrolls and focuses `#top` in its click handler rather than
+following `href="#top"`: a fragment navigation pushes a history entry with no
+state, which Next's router ignores on `popstate`, so Back from the next page
+changed the URL and left that page on screen. The „Към началото“ link is placed
+by hand at the end of `/terms`, `/privacy` and `/cookies`, the pages long on
+every screen: shown by measuring the page in the browser, it arrived after
+hydration and pushed the footer down.
 
 Every font family must ship a `cyrillic` subset, checked in
 `node_modules/next/dist/compiled/@next/font/dist/google/font-data.json` before
@@ -225,6 +231,22 @@ claim holds only while the list is complete, so a new key joins the page in the
 same change. `/privacy` is held to the same rule for personal data: a new field
 collected or stored, a new recipient, or a changed retention is written into it
 in the same change.
+
+`/complaint` writes the register of complaints ЗПЦСЦУ чл. 47 requires, through
+`fileComplaint` in `src/lib/complaints.ts`: a row's id is its register number,
+and the product's catalogue name is kept as `goods`. The buyer's document, on
+the page and by email, repeats only the number, the date, that name and the
+seller — never what was typed, since the address is unverified. A complaint
+made in time must be accepted, so `COMPLAINT_EMAIL_CAPS` stop only the emails,
+never the write; only the per-address limit and the honeypot refuse.
+The public form takes only products on sale; a complaint about one no longer
+sold, or one made by phone or email, is entered on `/admin/complaints` by
+`recordComplaint`, which stores its `channel` for the document's „Приел“ line
+and may have no email — then `/admin/complaints/[id]` prints the document and
+the act for the buyer, since чл. 47 wants both handed over, not read out. `/admin/complaints` decides each one once — the write
+matches both timestamps still empty — and emails the buyer's copy of the act
+or the refusal with its reason. Complaints are kept 5 years under that legal
+obligation, so `eraseCustomer` leaves them.
 
 The header bee buzzes on a counter only `add` bumps, so a stepper change or
 another tab's write never sets it off. The add button's green window is locked by
@@ -342,6 +364,15 @@ Metadata inheritance is shallow and per top-level key: a page that omits
 `alternates` inherits its parent's canonical and so declares itself a duplicate
 of it. Every page-level `generateMetadata` sets its own.
 
+`OPEN_GRAPH` in `src/lib/site.ts` is the root layout's `openGraph`, and a page
+that sets its own spreads it first: the key replaces the parent's whole object,
+share image and site name included. `public/og-image.jpg` carries the emblem
+and wordmark over the owner's photo, so a redrawn emblem means a new image.
+
+`src/app/favicon.ico` and `icon.svg` are the header's `Bee` with its halo,
+tilted 12° up, and `apple-icon.png` is `OwnerEmblem` on the header's ground —
+rendered from those components, so a redrawn bee or emblem means new icons.
+
 `app/sitemap.ts` lists `/`, every published product, `/terms`, `/privacy`,
 `/cookies` and `/legal-guarantee`, and `app/robots.ts` keeps crawlers out of
 `/admin` only. `/cart` and `/checkout`
@@ -352,10 +383,11 @@ the same change. The home page's `OnlineStore` JSON-LD carries only facts the
 owner has confirmed — the name, `OWNER_PHONE` and Попово — and gains a field
 only when its value stops being `TODO:`.
 
-The product page's JSON-LD carries no `offers` on purpose. Every price is a
-placeholder until the owner supplies real ones, and a structured price is one
-search engines will publish — which was true of the €0.00 that came before these
-and is worse now that the numbers look real.
+The product page's JSON-LD carries `offers` with the price the database holds
+today, a promotion's included. Production's prices are the owner's own, set in
+the admin; a database seeded from `TODO_PRICE` publishes those invented ones,
+which only the `noindex` showcase keeps out of search until launch deletes
+them. A product whose price is still zero carries no `offers`.
 
 ## Email
 
@@ -389,7 +421,18 @@ swallows and logs every error, since nothing awaits it. A replayed order
 resends the buyer's confirmation under the same idempotency key, so Resend
 delivers it only if the first attempt never went through; a step email is
 keyed on its event, so sending again after an undo is a new email. The owner
-hears only about new orders and withdrawals, at `OWNER_EMAIL`. „Изпратена“ and „Откажи“ always
+hears only about new orders and withdrawals, at `OWNER_EMAIL`, and about the
+first withdrawal on an order whose phone or email did not match: it writes a
+`WITHDRAWAL_UNMATCHED` event holding the typed name, phone and email as
+`changes` entries, the shape `eraseCustomer` already strips, and the action
+answers it through `publicWithdrawalResult` with the same `NOT_FOUND` as an
+unknown reference. Those owner emails share `UNMATCHED_OWNER_CAP` across the
+shop, since a guessed reference would otherwise spend Resend's daily quota,
+and none is sent for a cancelled or withdrawn order; an erased order is
+answered as unknown and keeps nothing, since no later erasure could reach a
+stranger's data stored on it. A buyer's acknowledgement that fails is retried
+in-process after the owner's notice has gone, so a restart loses only the
+retries and the „обадете се“ email that follows them. „Изпратена“ and „Откажи“ always
 open the dialog, whose email box starts ticked; only a withdrawal warning in it
 passes `confirmed`, so an ordinary send can never wave a withdrawal through.
 The email after an order edit shows the order as it now stands rather than
@@ -534,10 +577,10 @@ unit test that passes one gives each order its own contact with
 `distinctBuyer()`. A browser checkout always carries an IP, so an e2e helper
 that places more than three orders gives each its own phone and email.
 
-`deliveryCents` and `codFeeCents` are priced by `placeOrder` from the delivery
-method alone and never read from the caller — the tariff and the cash-on-delivery
-fee for an Econt office, zero for `LOCAL`. Both are in `totalCents`, since the
-buyer pays the whole amount at the courier's counter.
+`deliveryCents` is priced by `placeOrder` from the delivery method alone and
+never read from the caller — the tariff for an Econt office, zero for `LOCAL`.
+`totalCents` is the items plus delivery and nothing else: the shop charges no
+cash-on-delivery fee or any other surcharge (decided 21 Nov 2026).
 
 A `Promotion` lowers one product's price, as a percentage or a fixed price, from
 `startsOn` to `endsOn` inclusive — calendar days in `Europe/Sofia`, stored as
@@ -545,20 +588,26 @@ A `Promotion` lowers one product's price, as a percentage or a fixed price, from
 passes its product through `withPromotion`, so `priceCents` is the price being
 charged today and `regularPriceCents` is the undiscounted one, or `null` when no
 promotion applies; code that wants the regular price reads the second field.
-Prerendered pages only change on a revalidation, which is why a date taking
+`promotionEndsOn` comes with them, since ЗЗП чл. 63, т. 3 has every shown
+reduction state until when it holds. Prerendered pages only change on a revalidation, which is why a date taking
 effect needs one. The struck-through price shown beside a promotion is always the
 regular price — the owner's decision, made knowing that the Omnibus rule in ЗЗП
 asks for the lowest price of the previous 30 days, so a promotion repeated within
 30 days strictly needs the earlier promotion's price instead. `ProductPrice`
-draws every product price in the shop, the struck price and the percentage
-with it, so a new place that shows one renders it too.
+draws every product price in the shop, the struck price, the percentage and
+the end date with it, so a new place that shows one renders it too. Given the
+net weight it adds the price per kilogram, which ЗЗП чл. 21 wants beside every
+advertised price, the campaign emails included; the kilogram pack is exempt
+(чл. 20, ал. 3), so `pricePerKiloCents` returns none for it.
 
 Promotions are added, edited and ended under each product on
 `/admin/products`, by `savePromotion` and `endPromotion` in
 `src/lib/admin-promotions.ts`. A product has at most one open promotion,
 running or upcoming, and a new one cannot start in the past; the check reads then writes inside one
 transaction, which suits a single admin and would let two simultaneous saves
-through. An ended or finished promotion stays as history and is never edited;
+through. A promotion lasts at most a month, ЗЗП чл. 66, ал. 1's cap:
+`lastPromotionDay` is the day before its start's date next month, clamped to
+that month's length. An ended or finished promotion stays as history and is never edited;
 ending one takes effect at once. Any change of the regular price ends the
 product's open promotions: `editProduct` answers `PROMOTION_OPEN` with them
 until the save names every one of them, so one added on another screen is never
@@ -638,6 +687,13 @@ route is prerendered. A product unpublished, sold out or zeroed after that build
 still looks buyable, so `UNAVAILABLE_ITEMS` from the order service is an expected
 answer rather than a race — the page's own withdrawn and missing-price guards
 only catch what the build already knew.
+
+A price changed the same way is caught by `shownTotalCents`, the total the
+form displayed: `placeOrder` answers `TOTAL_CHANGED` when it differs, before
+the order caps, so the refusal spends nothing. It is optional because only the
+browser sends it. The form matches that answer against the local total its
+press started from, not against `shownTotalCents`, since a press after a
+refusal sends the server's total and a second change must still be reported.
 
 ## Delivery
 
@@ -755,8 +811,10 @@ exact version, since betas break their API between releases.
 sign-in, so removing an address revokes a session that is still valid. Every
 admin page and every admin server action calls it itself — a layout does not
 re-render on client navigation, and there is no `proxy.ts` to lean on. The
-sign-in callback also requires Google's `email_verified`. A page passes its own
-path, `requireAdmin("/admin/todo")`, so a link to it survives the sign-in;
+sign-in callback also requires Google's `email_verified`. A session lasts 12
+hours from sign-in, however busy: `auth()` called with no arguments never
+writes the refreshed cookie, so the expiry is never pushed forward. A page passes its own
+path, `requireAdmin("/admin/products")`, so a link to it survives the sign-in;
 `adminReturnPath` accepts only a path under `/admin` and is applied both when
 the login page reads `next` and when the sign-in action does, since the action
 is a public endpoint.

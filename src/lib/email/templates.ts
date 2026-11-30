@@ -1,8 +1,13 @@
+import type {
+  ComplaintChannel,
+  ComplaintRemedy,
+} from "@/generated/prisma/enums";
 import {
-  COD_FEE_LABEL,
-  DISPATCH_NOTE,
-  LOCAL_DELIVERY_CITY,
-} from "@/lib/delivery";
+  complaintAcceptedBy,
+  complaintNumber,
+  REMEDY_LABEL,
+} from "@/lib/complaint-messages";
+import { DISPATCH_NOTE, LOCAL_DELIVERY_CITY } from "@/lib/delivery";
 import {
   EMAIL_COLOR,
   escapeHtml,
@@ -21,10 +26,16 @@ import { CONTACT_EMAIL, OWNER_PHONE, SELLER, SITE_URL } from "@/lib/site";
 import { formatWithdrawalTime } from "@/lib/withdrawal-messages";
 import {
   CONFORMITY,
+  DISPUTE_APPLICATION,
+  DISPUTE_BODIES,
   OFFICE_RETURN,
   REFUND_TERMS,
   RETURN_TERMS,
   SEALED_PACKAGES,
+  WITHDRAWAL_BY_FORM,
+  WITHDRAWAL_BY_STATEMENT,
+  WITHDRAWAL_DEADLINE,
+  WITHDRAWAL_FORM,
   WITHDRAWAL_RIGHT,
 } from "@/lib/withdrawal-terms";
 
@@ -35,7 +46,6 @@ export type OrderEmailData = {
   email: string;
   items: { name: string; quantity: number; unitPriceCents: number }[];
   deliveryCents: number;
-  codFeeCents: number;
   totalCents: number;
   office: { name: string; street: string } | null;
   unsubscribeUrl?: string;
@@ -116,15 +126,7 @@ ${rows}
   <td style="padding:8px 0 0;color:${EMAIL_COLOR.inkSoft};">Доставка</td>
   <td align="right" style="padding:8px 0 0;white-space:nowrap;">${order.deliveryCents === 0 ? "Безплатна" : formatPrice(order.deliveryCents)}</td>
 </tr>
-${
-  order.codFeeCents > 0
-    ? `<tr>
-  <td style="padding:8px 0 0;color:${EMAIL_COLOR.inkSoft};">${COD_FEE_LABEL}</td>
-  <td align="right" style="padding:8px 0 0;white-space:nowrap;">${formatPrice(order.codFeeCents)}</td>
-</tr>
-`
-    : ""
-}<tr>
+<tr>
   <td style="padding:8px 0 0;font-weight:bold;">Общо</td>
   <td align="right" style="padding:8px 0 0;font-weight:bold;color:${EMAIL_COLOR.action};white-space:nowrap;">${formatPrice(order.totalCents)}</td>
 </tr>
@@ -138,9 +140,6 @@ function linesText(order: OrderEmailData) {
         `${item.name} — ${item.quantity} × ${formatPrice(item.unitPriceCents)} = ${formatPrice(item.quantity * item.unitPriceCents)}`,
     ),
     `Доставка: ${order.deliveryCents === 0 ? "безплатна" : formatPrice(order.deliveryCents)}`,
-    ...(order.codFeeCents > 0
-      ? [`${COD_FEE_LABEL}: ${formatPrice(order.codFeeCents)}`]
-      : []),
     `Общо: ${formatPrice(order.totalCents)}`,
   ].join("\n");
 }
@@ -192,8 +191,37 @@ const WITHDRAWAL_TERMS = [
   SEALED_PACKAGES,
   RETURN_TERMS,
   REFUND_TERMS,
-  CONFORMITY,
 ];
+
+const WITHDRAW_URL = `${SITE_URL}/withdraw`;
+
+const TERMS_URL = `${SITE_URL}/terms`;
+
+const WITHDRAWAL_WAYS_HTML = paragraph(
+  `Отказ можете да заявите онлайн на ${link(WITHDRAW_URL, WITHDRAW_URL)}, ${escapeHtml(WITHDRAWAL_BY_FORM)}, или ${escapeHtml(WITHDRAWAL_BY_STATEMENT)}. ${escapeHtml(WITHDRAWAL_DEADLINE)} Повече има в ${link(TERMS_URL, "общите условия")}.`,
+);
+
+const WITHDRAWAL_WAYS_TEXT = `Отказ можете да заявите онлайн на ${WITHDRAW_URL}, ${WITHDRAWAL_BY_FORM}, или ${WITHDRAWAL_BY_STATEMENT}. ${WITHDRAWAL_DEADLINE} Повече има в общите условия: ${TERMS_URL}.`;
+
+const DISPUTES_HTML = paragraph(
+  `${escapeHtml(DISPUTE_BODIES)} ${escapeHtml(DISPUTE_APPLICATION.lead)} ${link(DISPUTE_APPLICATION.href, DISPUTE_APPLICATION.label)}.`,
+);
+
+const DISPUTES_TEXT = `${DISPUTE_BODIES} ${DISPUTE_APPLICATION.lead} ${DISPUTE_APPLICATION.label}: ${DISPUTE_APPLICATION.href}.`;
+
+const WITHDRAWAL_FORM_HTML = `${paragraph(`<strong>${escapeHtml(WITHDRAWAL_FORM.title)}</strong><br>${escapeHtml(WITHDRAWAL_FORM.intro)}`)}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;background:${EMAIL_COLOR.ground};border-radius:8px;">
+<tr><td style="padding:12px 16px 4px;">
+${WITHDRAWAL_FORM.lines.map((line) => `<p style="margin:0 0 8px;">${escapeHtml(line)}</p>`).join("\n")}
+<p style="margin:0 0 8px;color:${EMAIL_COLOR.inkSoft};">${escapeHtml(WITHDRAWAL_FORM.note)}</p>
+</td></tr>
+</table>`;
+
+const WITHDRAWAL_FORM_TEXT = [
+  `${WITHDRAWAL_FORM.title}. ${WITHDRAWAL_FORM.intro}`,
+  ...WITHDRAWAL_FORM.lines,
+  WITHDRAWAL_FORM.note,
+].join("\n");
 
 export function orderAcceptedEmail(order: OrderEmailData): EmailMessage {
   const greeting = `Здравейте! Приехме поръчка ${order.reference}.`;
@@ -210,11 +238,12 @@ export function orderAcceptedEmail(order: OrderEmailData): EmailMessage {
         linesHtml(order),
         paragraph(`${escapeHtml(deliverySentence(order))} ${payment}`),
         ...WITHDRAWAL_TERMS.map((line) => paragraph(escapeHtml(line))),
-        paragraph(
-          `Формулярът за отказ е на ${link(`${SITE_URL}/withdraw`, `${SITE_URL}/withdraw`)}, а условията — на ${link(`${SITE_URL}/terms`, "страницата с общите условия")}.`,
-        ),
+        WITHDRAWAL_WAYS_HTML,
+        paragraph(escapeHtml(CONFORMITY)),
         LEGAL_GUARANTEE_HTML,
+        DISPUTES_HTML,
         paragraph(escapeHtml(SELLER_LINE)),
+        WITHDRAWAL_FORM_HTML,
         ...subscribedHtml(order),
       ].join("\n"),
     }),
@@ -224,9 +253,12 @@ export function orderAcceptedEmail(order: OrderEmailData): EmailMessage {
       linesText(order),
       `${deliverySentence(order)} ${payment}`,
       ...WITHDRAWAL_TERMS,
-      `Формулярът за отказ: ${SITE_URL}/withdraw. Общите условия: ${SITE_URL}/terms.`,
+      WITHDRAWAL_WAYS_TEXT,
+      CONFORMITY,
       LEGAL_GUARANTEE_TEXT,
+      DISPUTES_TEXT,
       SELLER_LINE,
+      WITHDRAWAL_FORM_TEXT,
       ...subscribedText(order),
       textFooter(),
     ].join("\n\n"),
@@ -333,6 +365,231 @@ export function ownerWithdrawalEmail(
   };
 }
 
+export function ownerWithdrawalUnacknowledgedEmail(
+  withdrawal: WithdrawalEmailData,
+): EmailMessage {
+  const failed = `Потвърждението на отказа от поръчка ${withdrawal.reference} не стигна до купувача и след няколко опита.`;
+  const call = `Обадете му се днес на ${withdrawal.contactPhone} и потвърдете отказа по телефона.`;
+
+  return {
+    subject: `Потвърждението за отказ от ${withdrawal.reference} не стигна`,
+    html: renderLayout({
+      preheader: call,
+      heading: "Потвърждението не стигна",
+      toOwner: true,
+      bodyHtml: [
+        paragraph(escapeHtml(failed)),
+        paragraph(escapeHtml(call)),
+        paragraph(
+          link(`tel:${withdrawal.contactPhone}`, withdrawal.contactPhone),
+        ),
+        paragraph(link(`${SITE_URL}/admin/orders`, "Отвори поръчките")),
+      ].join("\n"),
+    }),
+    text: [
+      "Потвърждението не стигна",
+      failed,
+      call,
+      `${SITE_URL}/admin/orders`,
+    ].join("\n\n"),
+  };
+}
+
+export type UnmatchedWithdrawalEmailData = {
+  reference: string;
+  orderPhone: string;
+  typed: { name: string; phone: string; email: string };
+};
+
+export function ownerUnmatchedWithdrawalEmail(
+  withdrawal: UnmatchedWithdrawalEmailData,
+): EmailMessage {
+  const { reference, orderPhone, typed } = withdrawal;
+  const refused = `Някой заяви отказ от поръчка ${reference}, но телефонът или имейлът не съвпаднаха с поръчката, затова сайтът не прие отказа.`;
+  const check = `Обадете се на телефона от поръчката, ${orderPhone}, и проверете дали купувачът се отказва. Отказ, заявен в срок, важи и така.`;
+  const later =
+    "Следващите такива опити за тази поръчка се виждат само в историята ѝ.";
+  const typedLines = [
+    `Име: ${typed.name}`,
+    `Телефон: ${typed.phone}`,
+    `Имейл: ${typed.email}`,
+  ];
+
+  return {
+    subject: `Неприет отказ от поръчка ${reference}`,
+    html: renderLayout({
+      preheader: check,
+      heading: `Неприет отказ от поръчка ${reference}`,
+      toOwner: true,
+      bodyHtml: [
+        paragraph(escapeHtml(refused)),
+        paragraph(
+          ["Въведено във формата:", ...typedLines].map(escapeHtml).join("<br>"),
+        ),
+        paragraph(escapeHtml(check)),
+        paragraph(escapeHtml(later)),
+        paragraph(link(`${SITE_URL}/admin/orders`, "Отвори поръчките")),
+      ].join("\n"),
+    }),
+    text: [
+      `Неприет отказ от поръчка ${reference}`,
+      refused,
+      ["Въведено във формата:", ...typedLines].join("\n"),
+      check,
+      later,
+      `${SITE_URL}/admin/orders`,
+    ].join("\n\n"),
+  };
+}
+
+export type ComplaintEmailData = {
+  number: number;
+  createdAt: Date;
+  goods: string;
+  remedy: ComplaintRemedy;
+  orderReference: string | null;
+  name: string;
+  phone: string;
+  email: string;
+  address: string;
+  description: string;
+};
+
+export function complaintReceivedEmail(
+  complaint: Pick<ComplaintEmailData, "number" | "createdAt" | "goods"> & {
+    channel: ComplaintChannel;
+  },
+): EmailMessage {
+  const number = complaintNumber(complaint.number);
+  const received =
+    "Здравейте! Приехме рекламацията ви и я вписахме в регистъра на рекламациите. Този имейл е документът за това.";
+  const rows: [string, string][] = [
+    ["Номер в регистъра", number],
+    ["Дата", formatWithdrawalTime(complaint.createdAt)],
+    ["Стока", complaint.goods],
+    ["Приел", complaintAcceptedBy(complaint.channel)],
+  ];
+  const next = `Ще ви се обадим, за да уговорим как да я решим. Документа за плащане, ако го имате, и снимки на стоката изпратете, като отговорите на този имейл. Ако имате въпроси, обадете се на ${OWNER_PHONE.display}.`;
+
+  return {
+    subject: `Рекламация ${number} е приета`,
+    html: renderLayout({
+      preheader: `Рекламацията е вписана под ${number}.`,
+      heading: "Рекламацията е приета",
+      bodyHtml: [
+        paragraph(escapeHtml(received)),
+        summaryHtml(rows),
+        paragraph(escapeHtml(next)),
+      ].join("\n"),
+    }),
+    text: [
+      "Рекламацията е приета",
+      received,
+      rows.map(([label, value]) => `${label}: ${value}`).join("\n"),
+      next,
+      textFooter(),
+    ].join("\n\n"),
+  };
+}
+
+export function ownerComplaintEmail(
+  complaint: ComplaintEmailData,
+): EmailMessage {
+  const number = complaintNumber(complaint.number);
+  const rows: [string, string][] = [
+    ["Дата", formatWithdrawalTime(complaint.createdAt)],
+    ["Стока", complaint.goods],
+    ["Поръчка", complaint.orderReference ?? "не е посочена"],
+    ["Иска", REMEDY_LABEL[complaint.remedy]],
+    ["Име", complaint.name],
+    ["Адрес", complaint.address],
+  ];
+  const description = escapeHtml(complaint.description).replaceAll(
+    "\n",
+    "<br>",
+  );
+
+  return {
+    subject: `Рекламация ${number}`,
+    html: renderLayout({
+      preheader: `${complaint.goods}: ${REMEDY_LABEL[complaint.remedy]}`,
+      heading: `Рекламация ${number}`,
+      toOwner: true,
+      bodyHtml: [
+        summaryHtml(rows),
+        paragraph(description),
+        paragraph(
+          [
+            link(`tel:${complaint.phone}`, complaint.phone),
+            link(`mailto:${complaint.email}`, complaint.email),
+          ].join("<br>"),
+        ),
+        paragraph(link(`${SITE_URL}/admin/complaints`, "Отвори рекламациите")),
+      ].join("\n"),
+    }),
+    text: [
+      `Рекламация ${number}`,
+      rows.map(([label, value]) => `${label}: ${value}`).join("\n"),
+      complaint.description,
+      [complaint.phone, complaint.email].join(", "),
+      `${SITE_URL}/admin/complaints`,
+    ].join("\n\n"),
+  };
+}
+
+export type ComplaintDecisionEmailData = {
+  number: number;
+  createdAt: Date;
+  goods: string;
+  upheld: boolean;
+  decidedAt: Date;
+  resolution: string;
+};
+
+export function complaintDecisionEmail(
+  complaint: ComplaintDecisionEmailData,
+): EmailMessage {
+  const number = complaintNumber(complaint.number);
+  const heading = complaint.upheld
+    ? `Акт за уважена рекламация ${number}`
+    : `Отговор по рекламация ${number}`;
+  const intro = complaint.upheld
+    ? "Здравейте! Уважихме рекламацията ви. Този имейл е вашият екземпляр от акта за това."
+    : "Здравейте! Разгледахме рекламацията ви и не можем да я уважим. Причината е по-долу.";
+  const rows: [string, string][] = [
+    ["Рекламация", number],
+    ["Подадена на", formatWithdrawalTime(complaint.createdAt)],
+    ["Стока", complaint.goods],
+    ["Решение", complaint.upheld ? "Уважена" : "Неуважена"],
+    [complaint.upheld ? "Как" : "Причина", complaint.resolution],
+    ["Дата на решението", formatWithdrawalTime(complaint.decidedAt)],
+    ["Издал", SELLER.name],
+  ];
+  const next = complaint.upheld
+    ? `Ако имате въпроси, обадете се на ${OWNER_PHONE.display}.`
+    : `Ако не сте съгласни, обадете ни се на ${OWNER_PHONE.display}. Можете да се обърнете и към Комисията за защита на потребителите или към съда.`;
+
+  return {
+    subject: heading,
+    html: renderLayout({
+      preheader: complaint.upheld ? "Рекламацията е уважена." : intro,
+      heading,
+      bodyHtml: [
+        paragraph(escapeHtml(intro)),
+        summaryHtml(rows),
+        paragraph(escapeHtml(next)),
+      ].join("\n"),
+    }),
+    text: [
+      heading,
+      intro,
+      rows.map(([label, value]) => `${label}: ${value}`).join("\n"),
+      next,
+      textFooter(),
+    ].join("\n\n"),
+  };
+}
+
 export function orderSentEmail(
   order: OrderEmailData & { office: { name: string; street: string } },
 ): EmailMessage {
@@ -395,7 +652,7 @@ export function orderCancelledEmail(
 ): EmailMessage {
   const cancelled = withdrawn
     ? `Здравейте! Поръчка ${order.reference} е анулирана след отказа ви и няма да бъде изпратена.`
-    : `Здравейте! Поръчка ${order.reference} е анулирана, защото продуктът свърши, и няма да бъде изпратена.`;
+    : `Здравейте! Поръчка ${order.reference} е анулирана и няма да бъде изпратена.`;
   const contact = `За въпроси: ${OWNER_PHONE.display}.`;
 
   return {

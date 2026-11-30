@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { Container } from "@/components/container";
 import { CookieChoice } from "@/components/cookie-choice";
+import { BackToTopLink } from "@/components/layout/back-to-top";
 import { Section } from "@/components/legal-section";
 import { TEXT_LINK } from "@/components/link-styles";
 import { Todo } from "@/components/todo";
@@ -193,6 +194,7 @@ export default function CookiesPage() {
             .
           </p>
         </Section>
+        <BackToTopLink />
       </article>
     </Container>
   );

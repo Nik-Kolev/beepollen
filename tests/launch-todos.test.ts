@@ -3,18 +3,9 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import {
-  OWNER_PAGE_GROUPS,
-  OWNER_TODOS,
-  owedProductFields,
-} from "@/lib/owner-todos";
+import { LAUNCH_TODOS } from "@/lib/launch-todos";
 
-const NOT_OWED = new Set([
-  "src/lib/owner-todos.ts",
-  "src/app/admin/todo/page.tsx",
-]);
-
-const ITEMS = OWNER_TODOS.flatMap((group) => group.items);
+const NOT_OWED = new Set(["src/lib/launch-todos.ts"]);
 
 function readFlat(file: string) {
   return readFileSync(file, "utf8").replace(/\s+/g, " ");
@@ -66,11 +57,11 @@ function todosIn(file: string) {
   return todos;
 }
 
-test("every TODO in the source is covered by an item on the admin's todo page", () => {
+test("every TODO in the source is covered by an item on the list", () => {
   const uncovered = walkedFiles().flatMap((file) => {
-    const markers = ITEMS.filter((item) => item.files.includes(file)).flatMap(
-      (item) => item.markers,
-    );
+    const markers = LAUNCH_TODOS.filter((item) =>
+      item.files.includes(file),
+    ).flatMap((item) => item.markers);
     return todosIn(file)
       .filter((todo) => !markers.includes(todo))
       .map((todo) => `${file}: ${todo}`);
@@ -79,8 +70,8 @@ test("every TODO in the source is covered by an item on the admin's todo page", 
   assert.deepEqual(uncovered, []);
 });
 
-test("every item on the todo page is still owed in each file it names", () => {
-  const filled = ITEMS.flatMap((item) =>
+test("every item on the list is still owed in each file it names", () => {
+  const filled = LAUNCH_TODOS.flatMap((item) =>
     item.files
       .filter((file) => {
         const todos = todosIn(file);
@@ -88,7 +79,7 @@ test("every item on the todo page is still owed in each file it names", () => {
       })
       .map((file) => `${item.text} — ${file}`),
   );
-  const unfound = ITEMS.flatMap((item) =>
+  const unfound = LAUNCH_TODOS.flatMap((item) =>
     item.markers
       .filter(
         (marker) => !item.files.some((file) => todosIn(file).includes(marker)),
@@ -97,47 +88,4 @@ test("every item on the todo page is still owed in each file it names", () => {
   );
 
   assert.deepEqual([...filled, ...unfound], []);
-});
-
-const FILLED = {
-  summary: "Сушен пчелен прашец.",
-  description: "Събран от нашия пчелин.",
-  netWeightGrams: 500,
-  composition: "Пчелен прашец",
-  origin: "България",
-  storage: "На сухо",
-  bestBefore: "12 месеца",
-  allergenInfo: "Може да предизвика алергия",
-};
-
-test("a product with every field filled owes nothing", () => {
-  assert.deepEqual(owedProductFields(FILLED), []);
-});
-
-test("an empty, blank, TODO or Lorem ipsum field is owed", () => {
-  assert.deepEqual(
-    owedProductFields({
-      ...FILLED,
-      description: "Lorem ipsum dolor sit amet.",
-      netWeightGrams: null,
-      composition: "  ",
-      origin: "TODO: страна на добив",
-    }),
-    ["description", "netWeightGrams", "composition", "origin"],
-  );
-});
-
-test("the developer's items stay out of the owner's page", () => {
-  const ownerTexts = new Set(
-    OWNER_PAGE_GROUPS.flatMap((group) => group.items.map((item) => item.text)),
-  );
-  const developerItems = OWNER_TODOS.filter(
-    (group) => group.developerOnly,
-  ).flatMap((group) => group.items);
-
-  assert.ok(developerItems.length > 0);
-  for (const item of developerItems) {
-    assert.ok(!ownerTexts.has(item.text), item.text);
-    assert.ok(!("id" in item), item.text);
-  }
 });

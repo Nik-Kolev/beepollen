@@ -123,7 +123,6 @@ test("the admin's pages break no rule of the policy", async ({
     "/admin/orders",
     "/admin/products",
     "/admin/analytics",
-    "/admin/todo",
   ]) {
     await visit(page, path);
   }

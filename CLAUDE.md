@@ -422,7 +422,11 @@ resends the buyer's confirmation under the same idempotency key, so Resend
 delivers it only if the first attempt never went through; a step email is
 keyed on its event, so sending again after an undo is a new email. The owner
 hears only about new orders and withdrawals, at `OWNER_EMAIL`, and about the
-first withdrawal on an order whose phone or email did not match: it writes a
+first withdrawal on an order whose phone or email did not match — the first
+whose owner email was `SENT`, so one the cap held back or that failed leaves
+the next attempt to tell him; the status of an email attempted is written on
+the event and labelled as the seller's on the card, and with no `OWNER_EMAIL`
+the event keeps none, so every attempt spends the cap. Each such withdrawal writes a
 `WITHDRAWAL_UNMATCHED` event holding the typed name, phone and email as
 `changes` entries, the shape `eraseCustomer` already strips, and the action
 answers it through `publicWithdrawalResult` with the same `NOT_FOUND` as an

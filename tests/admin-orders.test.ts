@@ -10,6 +10,7 @@ import {
   deliveryLabel,
   viberChatHref,
   DUPLICATE_WINDOW_MS,
+  emailStatusLabel,
   findClosedOffices,
   findPossibleDuplicates,
   formatOrderTime,
@@ -916,5 +917,21 @@ test("the Viber link opens a chat with the buyer's stored number", () => {
   assert.equal(
     viberChatHref("+359888123456"),
     "viber://chat?number=%2B359888123456",
+  );
+});
+
+test("an unmatched withdrawal's email status names the seller, every other event's the buyer", () => {
+  assert.equal(
+    emailStatusLabel("WITHDRAWAL_UNMATCHED", "SENT"),
+    "имейл до продавача изпратен",
+  );
+  assert.equal(
+    emailStatusLabel("WITHDRAWAL_UNMATCHED", "FAILED"),
+    "имейлът до продавача не тръгна",
+  );
+  assert.equal(emailStatusLabel("SEND", "SENT"), "имейл до купувача изпратен");
+  assert.equal(
+    emailStatusLabel("WITHDRAWN", "FAILED"),
+    "имейлът до купувача не тръгна",
   );
 });

@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
 
+import { sendUnmatchedWithdrawalEmail } from "@/lib/order-emails";
 import { placeOrder } from "@/lib/orders";
 import prisma from "@/lib/prisma";
-import { resetRateLimits } from "@/lib/rate-limit";
+import { resetRateLimits, takeTokens } from "@/lib/rate-limit";
 import {
   publicWithdrawalResult,
   UNMATCHED_OWNER_CAP,
@@ -242,7 +243,25 @@ test("a mismatched phone or email keeps what was typed on the order, beside what
   ]);
 });
 
-test("only the first mismatched attempt on an order asks to tell the owner", async () => {
+function ownerSend(status: "SENT" | "FAILED") {
+  return async () => ({ status, resendEmailId: null });
+}
+
+async function emailOwnerAbout(
+  answer: Awaited<ReturnType<typeof withdrawFromOrder>>,
+  status: "SENT" | "FAILED",
+) {
+  if (answer.ok || answer.code !== "UNMATCHED") {
+    throw new Error("the withdrawal was not unmatched");
+  }
+  await sendUnmatchedWithdrawalEmail(
+    answer.eventId,
+    ownerSend(status),
+    "owner@example.com",
+  );
+}
+
+test("once the owner has been emailed about a mismatched attempt, later ones on that order ask nothing", async () => {
   resetRateLimits();
   const input = await placedOrder();
 
@@ -250,6 +269,7 @@ test("only the first mismatched attempt on an order asks to tell the owner", asy
     { ...input, phone: "0877111222" },
     null,
   );
+  await emailOwnerAbout(first, "SENT");
   const second = await withdrawFromOrder(
     { ...input, email: "other@example.com" },
     null,
@@ -264,6 +284,52 @@ test("only the first mismatched attempt on an order asks to tell the owner", asy
     false,
   );
   assert.equal((await unmatchedEvents(input.reference)).length, 2);
+});
+
+test("a mismatched attempt whose owner email never went out leaves the next one to tell the owner", async () => {
+  resetRateLimits();
+  const input = await placedOrder();
+
+  const first = await withdrawFromOrder(
+    { ...input, phone: "0877111222" },
+    null,
+  );
+  await emailOwnerAbout(first, "FAILED");
+  const second = await withdrawFromOrder(
+    { ...input, email: "other@example.com" },
+    null,
+  );
+
+  assert.equal(
+    !second.ok && second.code === "UNMATCHED" && second.notifyOwner,
+    true,
+  );
+});
+
+test("a mismatched attempt the shop-wide cap kept from the owner leaves the next one to tell them", async () => {
+  resetRateLimits();
+  for (let i = 0; i < UNMATCHED_OWNER_CAP.limit; i++) {
+    takeTokens([
+      { key: "withdrawal-unmatched-owner", options: UNMATCHED_OWNER_CAP },
+    ]);
+  }
+  const input = await placedOrder();
+
+  const capped = await withdrawFromOrder(
+    { ...input, phone: "0877111222" },
+    null,
+  );
+  resetRateLimits();
+  const next = await withdrawFromOrder(
+    { ...input, email: "other@example.com" },
+    null,
+  );
+
+  assert.equal(
+    !capped.ok && capped.code === "UNMATCHED" && capped.notifyOwner,
+    false,
+  );
+  assert.equal(!next.ok && next.code === "UNMATCHED" && next.notifyOwner, true);
 });
 
 test("an attempt on an erased order is answered as unknown and keeps nothing", async () => {

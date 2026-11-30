@@ -1,7 +1,7 @@
 import Image from "next/image";
 
 import { Container } from "@/components/container";
-import { PRODUCERS } from "@/lib/producers";
+import { ABOUT_TEXT, PRODUCERS } from "@/lib/producers";
 
 export function AboutProducers() {
   return (
@@ -13,6 +13,9 @@ export function AboutProducers() {
         >
           За нас
         </h2>
+        <p className="text-ink-soft mx-auto mt-6 max-w-2xl text-center text-lg">
+          {ABOUT_TEXT}
+        </p>
         <ul
           role="list"
           className="mt-8 grid gap-8 sm:mt-10 sm:grid-cols-2 sm:gap-10"
@@ -29,11 +32,10 @@ export function AboutProducers() {
                     className="object-cover object-[50%_8%]"
                   />
                 </div>
-                <div className="flex flex-col gap-3 p-5 sm:p-6">
+                <div className="p-5 sm:p-6">
                   <h3 className="font-head text-xl font-semibold">
                     {producer.name}
                   </h3>
-                  <p className="text-ink-soft">{producer.bio}</p>
                 </div>
               </article>
             </li>

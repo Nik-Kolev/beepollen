@@ -65,7 +65,7 @@ export default async function Home() {
           </div>
         </Container>
       </section>
-      {process.env.NODE_ENV === "development" && <AboutProducers />}
+      <AboutProducers />
     </>
   );
 }

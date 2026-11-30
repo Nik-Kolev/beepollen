@@ -1,3 +1,4 @@
+import type { Carrier } from "@/generated/prisma/enums";
 import { officeRow, readOfficeSnapshot } from "@/lib/office-snapshot";
 import { assertPublishable } from "@/lib/food-information";
 import prisma from "@/lib/prisma";
@@ -72,12 +73,12 @@ const products = [
   },
 ];
 
-async function seedOffices() {
-  const offices = readOfficeSnapshot();
+async function seedOffices(carrier: Carrier) {
+  const offices = readOfficeSnapshot(carrier);
 
   await prisma.deliveryOffice.deleteMany({
     where: {
-      carrier: "ECONT",
+      carrier,
       code: { notIn: offices.map((office) => office.code) },
     },
   });
@@ -87,9 +88,9 @@ async function seedOffices() {
       const row = officeRow(office);
 
       return prisma.deliveryOffice.upsert({
-        where: { carrier_code: { carrier: "ECONT", code: office.code } },
+        where: { carrier_code: { carrier, code: office.code } },
         update: row,
-        create: { carrier: "ECONT", ...row },
+        create: { carrier, ...row },
       });
     }),
   );
@@ -124,10 +125,11 @@ async function main() {
     ]);
   }
 
-  const officeCount = await seedOffices();
+  const econt = await seedOffices("ECONT");
+  const speedy = await seedOffices("SPEEDY");
 
   console.log(
-    `Seeded ${products.length} products and ${officeCount} Econt offices.`,
+    `Seeded ${products.length} products, ${econt} Econt offices and ${speedy} Speedy offices.`,
   );
 }
 

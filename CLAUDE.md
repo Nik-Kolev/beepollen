@@ -765,22 +765,31 @@ Econt's office nomenclature is the one service of theirs that takes no
 credentials — `Nomenclatures/NomenclaturesService.getOffices.json` answers an
 unauthenticated POST on `ee.econt.com`, and sending the published demo account's
 credentials is what makes that call fail. Everything else, prices included,
-needs a shop registered at `delivery.econt.com`. Speedy has no equivalent open
-endpoint: `api.speedy.bg/v1/location/office` refuses without a login.
+needs a shop registered at `delivery.econt.com`. Speedy's API,
+`api.speedy.bg/v1/location/office`, refuses without a login, so
+`src/lib/speedy-nomenclature.ts` reads the undocumented endpoints behind
+Speedy's public office map instead, which can change without notice. Its
+`searchOffices.php` returns only the offices matching a query, so it is asked
+once per letter and digit and the ids are unioned — no single letter reaches
+them all — and never for `0`, which it answers as an empty query. Then
+`getOfficeDetails.php` is asked once per office for the address and hours.
 
 Automated stations — Еконтомат, Speedymat, BoxNow — are filtered out of the
 office list, because an order is paid at a counter and a locker takes card only.
-The filter is on `isAPS` and applies to every carrier.
+The filter is Econt's `isAPS`, and Speedy's „Автомат“ type in the search and
+`OFFICE` type in the details.
 
-Nothing in the running app calls Econt. `prisma/data/econt-offices.json` is a
-committed snapshot of every office, the seed fills `DeliveryOffice` from it, and
-`listEcontOffices` reads that table. `npm run econt:sync` is the only caller of
-`src/lib/econt-nomenclature.ts`: it refetches, rewrites the snapshot and reports
+Nothing in the running app calls a carrier. `prisma/data/econt-offices.json`
+and `speedy-offices.json` are committed snapshots of every office, the seed fills
+`DeliveryOffice` from each under its own carrier, and `listEcontOffices` reads
+the Econt rows. `npm run econt:sync` and `npm run speedy:sync`, both
+`scripts/office-sync.ts`, are the only callers of the two nomenclature modules:
+each refetches, rewrites its snapshot and reports
 what was added, removed and changed, so a refresh arrives as a reviewable diff.
 A malformed record is dropped rather than failing the list, and a sudden
 collapse in the count is refused, since a truncated response parses like a good
 one.
-`.github/workflows/econt-sync.yml` runs it every Monday and opens a PR from
+`.github/workflows/econt-sync.yml` runs `econt:sync` every Monday and opens a PR from
 `chore/econt-sync`, force-pushed each week, so that branch is the workflow's
 and never holds hand-made work. A push or merge made with `GITHUB_TOKEN`
 starts no workflows, so the job dispatches `ci.yml` itself and merges once it

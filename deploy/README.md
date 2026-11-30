@@ -17,6 +17,15 @@ apt-get update
 apt-get -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold upgrade
 ```
 
+They reboot the box at 04:00 when an update needs it, since a new kernel or
+libc is otherwise never loaded; the app's `unless-stopped` brings it back:
+
+```bash
+printf 'Unattended-Upgrade::Automatic-Reboot "true";\nUnattended-Upgrade::Automatic-Reboot-Time "04:00";\n' \
+  > /etc/apt/apt.conf.d/52unattended-reboot
+apt-config dump | grep Automatic-Reboot
+```
+
 A 4 GB swap file, kept for spikes:
 
 ```bash
@@ -78,7 +87,16 @@ Root and passwords off, in a drop-in that sorts first so it wins:
 ```bash
 printf "PermitRootLogin no\nPasswordAuthentication no\nKbdInteractiveAuthentication no\n" \
   | sudo tee /etc/ssh/sshd_config.d/00-beepollen.conf
+printf "AllowTcpForwarding no\nAllowAgentForwarding no\nX11Forwarding no\n" \
+  | sudo tee /etc/ssh/sshd_config.d/10-no-forwarding.conf
 sudo sshd -t && sudo systemctl reload ssh
+```
+
+Forwarding is off because nothing tunnels through the box. Root's copy of the
+key goes once `deploy`'s login works from a fresh session:
+
+```bash
+sudo truncate -s 0 /root/.ssh/authorized_keys
 ```
 
 ## 2. DNS

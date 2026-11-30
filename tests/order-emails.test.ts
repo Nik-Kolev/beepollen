@@ -461,6 +461,7 @@ async function edit(reference: string, overrides: Record<string, unknown>) {
       contactPhone: true,
       customer: { select: { email: true } },
       deliveryMethod: true,
+      officeCarrier: true,
       officeCode: true,
       items: { orderBy: { id: "asc" }, select: { slug: true, quantity: true } },
     },
@@ -470,6 +471,7 @@ async function edit(reference: string, overrides: Record<string, unknown>) {
     email: order.customer.email,
     phone: order.contactPhone,
     deliveryMethod: order.deliveryMethod,
+    officeCarrier: order.officeCarrier,
     officeCode: order.officeCode ?? "",
     items: order.items,
   };

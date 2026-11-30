@@ -406,6 +406,7 @@ export default async function AdminOrders({
                           email: order.customer.email,
                           phone: order.contactPhone,
                           deliveryMethod: order.deliveryMethod,
+                          officeCarrier: order.officeCarrier,
                           officeCode: order.officeCode ?? "",
                           items: order.items.map((item) => ({
                             slug: item.slug,

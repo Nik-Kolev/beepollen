@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
 
+import { LOCAL_DELIVERY_CITY } from "@/lib/delivery";
+import { readOfficeSnapshot } from "@/lib/office-snapshot";
 import { placeOrder } from "@/lib/orders";
 import prisma from "@/lib/prisma";
 
@@ -81,4 +83,40 @@ test("snapshots the chosen office onto the order, so the address outlives its ro
   assert.equal(order.officeName, "Тестов офис");
   assert.equal(order.officeCity, "Тестово");
   assert.equal(order.officeStreet, "ул. Тестова 1");
+});
+
+test("names officeCode when an office is sent with no carrier, and officeCarrier when the carrier is unknown", async () => {
+  const missing = await placeOrder(
+    validCheckoutInput({ officeCarrier: undefined }),
+    null,
+  );
+  const unknown = await placeOrder(
+    validCheckoutInput({ officeCarrier: "DHL" }),
+    null,
+  );
+
+  assert.deepEqual(
+    [missing, unknown].map((result) =>
+      !result.ok && result.code === "VALIDATION_ERROR" ? result.fields : null,
+    ),
+    [["officeCode"], ["officeCarrier"]],
+  );
+});
+
+test("refuses a real Speedy office while the checkout lists none", async () => {
+  const speedy = readOfficeSnapshot("SPEEDY").find(
+    (office) => office.city !== LOCAL_DELIVERY_CITY,
+  );
+  assert.ok(speedy);
+
+  const result = await placeOrder(
+    validCheckoutInput({ officeCarrier: "SPEEDY", officeCode: speedy.code }),
+    null,
+  );
+
+  assert.equal(result.ok, false);
+  if (result.ok) return;
+  assert.equal(result.code, "VALIDATION_ERROR");
+  if (result.code !== "VALIDATION_ERROR") return;
+  assert.deepEqual(result.fields, ["officeCarrier"]);
 });

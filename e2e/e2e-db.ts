@@ -8,17 +8,11 @@ export function placeLocalOrder(email: string, phone: string) {
 }
 
 export function placeEcontOrder(email: string, phone: string) {
-  return placeInE2eDb(email, phone, "ECONT_OFFICE", TEST_OFFICE_CODE);
+  return placeInE2eDb(email, phone, "OFFICE", TEST_OFFICE_CODE);
 }
 
 export function placeOrderWithOffers(email: string) {
-  return placeInE2eDb(
-    email,
-    "0888123456",
-    "ECONT_OFFICE",
-    TEST_OFFICE_CODE,
-    true,
-  );
+  return placeInE2eDb(email, "0888123456", "OFFICE", TEST_OFFICE_CODE, true);
 }
 
 const ORDER_ATTEMPTS = 3;
@@ -36,6 +30,7 @@ function placeInE2eDb(
     phone,
     items: [{ slug: "pchelen-prashets-500g", quantity: 1 }],
     deliveryMethod,
+    officeCarrier: officeCode ? "ECONT" : undefined,
     officeCode,
     acceptsTerms: true,
     acceptsOffers,

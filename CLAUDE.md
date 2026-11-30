@@ -534,6 +534,14 @@ build that shipped it. Its carrier, code, name, city and street are then
 snapshotted onto the order rather than referenced, because `econt:sync` can drop
 an office.
 
+An office delivery is `deliveryMethod: OFFICE`, and the carrier lives only in
+`officeCarrier`, which checkout sends with the office code. The checkout accepts
+only the carriers in `CHECKOUT_CARRIERS` (`src/lib/offices.ts`), so a crafted
+request cannot order to a carrier whose offices the page does not list; a
+carrier joins it in the change that lists its offices. The admin edit takes any
+carrier. Renaming an enum value needs a hand-written `UPDATE` migration: SQLite
+stores enums as text, so `prisma migrate diff` writes nothing for it.
+
 The email is trimmed and lowercased before it keys `Customer`, and the phone is
 accepted only as a Bulgarian number and stored as `+359…`, because Econt
 delivers only in Bulgaria.

@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 export default async function CheckoutPage() {
   const [products, offices] = await Promise.all([
     listPublishedProductsForCart(),
-    listOffices(),
+    listOffices("ECONT"),
   ]);
 
   return (

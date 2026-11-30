@@ -37,7 +37,7 @@ test("an Econt order is charged the tariff and nothing else on top of its items"
     where: { id: result.order.id },
   });
 
-  assert.equal(order.deliveryMethod, "ECONT_OFFICE");
+  assert.equal(order.deliveryMethod, "OFFICE");
   assert.equal(order.deliveryCents, TODO_ECONT_TARIFF_CENTS);
   assert.equal(order.totalCents, order.itemsCents + TODO_ECONT_TARIFF_CENTS);
 });
@@ -85,7 +85,7 @@ test("a local order ignores an office code sent alongside it", async () => {
 test("a delivery price or total sent by the caller is ignored", async () => {
   const result = await placeOrder(
     validCheckoutInput({
-      deliveryMethod: "ECONT_OFFICE",
+      deliveryMethod: "OFFICE",
       deliveryCents: 0,
       totalCents: 1,
     }),
@@ -119,7 +119,7 @@ test("an Econt office in the local city is refused, since it cannot be shipped t
 test("the office list leaves out the local city's offices and keeps every other city", async () => {
   await localOffice();
 
-  const offices = await listOffices();
+  const offices = await listOffices("ECONT");
   const total = await prisma.deliveryOffice.count({
     where: { carrier: "ECONT" },
   });

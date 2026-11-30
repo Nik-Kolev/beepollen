@@ -1,4 +1,7 @@
+import type { Carrier } from "@/generated/prisma/enums";
+
 export type Office = {
+  carrier: Carrier;
   code: string;
   name: string;
   label: string;
@@ -10,7 +13,11 @@ export type Office = {
   location: { lat: number; lng: number } | null;
 };
 
-export type OfficeRecord = Omit<Office, "label">;
+export type OfficeRecord = Omit<Office, "label" | "carrier">;
+
+export const CHECKOUT_CARRIERS = [
+  "ECONT",
+] as const satisfies readonly Carrier[];
 
 export const TODO_ECONT_TARIFF_CENTS = 590;
 

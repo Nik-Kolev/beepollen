@@ -250,7 +250,7 @@ function FilledCheckout({
     .filter(isPurchasable)
     .filter((line) => !unavailable.has(line.slug));
   const itemsCents = purchasableTotal(sellable);
-  const deliveryMethod = answers.localDelivery ? "LOCAL" : "ECONT_OFFICE";
+  const deliveryMethod = answers.localDelivery ? "LOCAL" : "OFFICE";
   const deliveryCents = deliveryPrice(deliveryMethod);
   const blocked = blockedReason(lines);
   const itemCount = sellable.reduce((total, line) => total + line.quantity, 0);
@@ -416,6 +416,7 @@ function FilledCheckout({
           items.map(({ slug, quantity }) => ({ slug, quantity })),
         )}
       />
+      <input type="hidden" name="officeCarrier" value={office?.carrier ?? ""} />
       <input type="hidden" name="officeCode" value={office?.code ?? ""} />
 
       <fieldset

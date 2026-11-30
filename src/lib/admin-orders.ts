@@ -553,7 +553,7 @@ type OfficeCandidate = {
 
 export async function findClosedOffices(orders: OfficeCandidate[]) {
   const unsent = orders.flatMap((order) =>
-    order.deliveryMethod === DeliveryMethod.ECONT_OFFICE &&
+    order.deliveryMethod === DeliveryMethod.OFFICE &&
     !order.sentAt &&
     !order.cancelledAt &&
     !order.withdrawnAt &&

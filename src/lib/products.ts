@@ -98,22 +98,3 @@ export const getPublishedProductBySlug = cache(async (slug: string) => {
 export type ProductDetail = NonNullable<
   Awaited<ReturnType<typeof getPublishedProductBySlug>>
 >;
-
-export function listPublishedProductsForTodos() {
-  return prisma.product.findMany({
-    where: { isPublished: true },
-    orderBy: { sortOrder: "asc" },
-    select: {
-      slug: true,
-      name: true,
-      summary: true,
-      description: true,
-      netWeightGrams: true,
-      composition: true,
-      origin: true,
-      storage: true,
-      bestBefore: true,
-      allergenInfo: true,
-    },
-  });
-}

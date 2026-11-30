@@ -20,7 +20,7 @@ import {
   LABEL,
 } from "@/components/form-styles";
 import { inPlace } from "@/lib/delivery";
-import { listEcontCities, officeCount, type EcontOffice } from "@/lib/econt";
+import { listEcontCities, officeCount, type EcontOffice } from "@/lib/offices";
 
 const OfficeMap = dynamic(() => import("./office-map"), {
   ssr: false,

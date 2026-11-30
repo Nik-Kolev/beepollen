@@ -57,7 +57,7 @@ purpose, since equal prices hide a quantity or subtotal bug. The unpublished
 zero-price draft the tests need is not in the seed:
 `scripts/seed-test-fixtures.ts` adds it to the unit and e2e databases after
 seeding, so it never reaches a database anyone reviews. The Econt
-tariff, `TODO_ECONT_TARIFF_CENTS` in `src/lib/econt.ts`, is another invented
+tariff, `TODO_ECONT_TARIFF_CENTS` in `src/lib/offices.ts`, is another invented
 number, for the same reason; it is replaced by calculated Econt prices rather than
 corrected. Ask before inventing a number anywhere else.
 
@@ -802,7 +802,7 @@ The 2.45 MB response is over Next's 2 MB data-cache limit, which is why
 fetching it during a build was never cached and made every build depend on
 Econt being up.
 
-`src/lib/econt.ts` is client-safe — the type, the label and the sort, nothing
+`src/lib/offices.ts` is client-safe — the type, the label and the sort, nothing
 more — because the picker's client components import from it. The sort is there
 because SQLite orders Cyrillic by code point. The remote call,
 its Zod schema and its mapping live in `econt-nomenclature.ts`, and the Prisma

@@ -21,7 +21,7 @@ export const LAUNCH_TODOS: LaunchTodo[] = [
   },
   {
     text: "The invented Econt tariff, replaced by calculated Econt prices.",
-    files: ["src/lib/econt.ts", "src/lib/delivery.ts"],
+    files: ["src/lib/offices.ts", "src/lib/delivery.ts"],
     markers: ["TODO_ECONT_TARIFF_CENTS"],
   },
   {

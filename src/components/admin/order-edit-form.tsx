@@ -25,7 +25,7 @@ import {
 } from "@/components/form-styles";
 import { FIELD_ERROR, UNKNOWN_OFFICE } from "@/lib/checkout-messages";
 import { DeliveryMethod, LOCAL_DELIVERY_CITY } from "@/lib/delivery";
-import { type EcontOffice, officeLabel } from "@/lib/econt";
+import { type EcontOffice, officeLabel } from "@/lib/offices";
 import {
   changeText,
   ORDER_CHANGE_LABEL,

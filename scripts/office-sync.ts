@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 
 import type { Carrier } from "@/generated/prisma/enums";
-import type { EcontOfficeRecord } from "@/lib/econt";
+import type { EcontOfficeRecord } from "@/lib/offices";
 import { fetchEcontOffices } from "@/lib/econt-nomenclature";
 import {
   readOfficeSnapshot,

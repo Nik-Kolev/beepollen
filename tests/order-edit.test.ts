@@ -4,7 +4,7 @@ import { after, test } from "node:test";
 
 import { applyOrderStep } from "@/lib/admin-orders";
 import { deliveryPrice } from "@/lib/delivery";
-import { officeLabel } from "@/lib/econt";
+import { officeLabel } from "@/lib/offices";
 import { parseOrderChanges } from "@/lib/order-change";
 import { editOrderContact } from "@/lib/order-edit";
 import { placeOrder } from "@/lib/orders";

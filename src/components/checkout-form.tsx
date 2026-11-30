@@ -51,7 +51,7 @@ import {
   DISPATCH_NOTE,
   LOCAL_DELIVERY_CITY,
 } from "@/lib/delivery";
-import type { EcontOffice } from "@/lib/econt";
+import type { EcontOffice } from "@/lib/offices";
 import {
   LEGAL_GUARANTEE_PATH,
   LEGAL_GUARANTEE_RIGHTS,

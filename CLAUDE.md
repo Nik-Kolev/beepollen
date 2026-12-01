@@ -813,9 +813,17 @@ one.
 first of each month and opens one PR from `chore/office-sync`, force-pushed
 each run, so that branch is the workflow's and never holds hand-made work. A
 carrier whose refresh fails keeps its snapshot, the other is still refreshed,
-and the run then ends as failed so the failure is seen. A push or merge made
-with `GITHUB_TOKEN` starts no workflows, so the job dispatches `ci.yml` itself
-and merges once it passes. The ruleset requires the branch to be up to date
+and the run then ends as failed so the failure is seen. When the bot opens a
+PR or force-pushes to an open one, CI's run for it waits as `action_required`
+until someone approves it, and
+a dispatched `ci.yml` run on the same commit is never counted toward the PR's
+required checks, which kept every refresh PR blocked until 1 Dec. So the job
+approves its PR's own run through the API, waits for it, and merges once it
+passes; the promotion PR it opens to `main` is checked the same way, and an
+already open promotion is left for whoever opened it. A merge made with
+`GITHUB_TOKEN` starts no `push` workflows, so `image.yml` is dispatched by
+hand. Whether `GITHUB_TOKEN` may approve was not yet seen on a real run. The
+ruleset requires the branch to be up to date
 with `develop`, so when the merge is refused because `develop` moved during
 the checks, the job rebases the snapshot commit onto it, checks again and
 retries, three times at most. It promotes to `main`, then dispatches

@@ -26,13 +26,25 @@ function near(step: number): OfficeRecord["location"] {
 export const SMALL_CITY = "Пробна Малка";
 export const SMALL_CITY_OFFICE_A = {
   code: "TEST-S1",
-  heading: `${SMALL_CITY}, офис ${SMALL_CITY}`,
+  heading: `Офис ${SMALL_CITY}`,
   street: "ул. Първа №1",
 };
 export const SMALL_CITY_OFFICE_B = {
   code: "TEST-S2",
-  heading: `${SMALL_CITY}, офис Липите`,
+  heading: "Офис Липите",
   street: "ул. Втора №2",
+};
+
+export const SPEEDY_CITY = "Пробно Спиди";
+export const SPEEDY_OFFICE_A = {
+  code: "TEST-P1",
+  heading: "Офис Кирил и Методий (ул.)",
+  street: "ул. Кирил и Методий №5",
+};
+export const SPEEDY_OFFICE_B = {
+  code: "TEST-P2",
+  heading: "Офис Гарата",
+  street: "ул. Гаровна №7",
 };
 
 export const LARGE_CITY = "Пробно Средно";
@@ -96,5 +108,22 @@ export const FIXTURE_OFFICES: OfficeRecord[] = [
     NO_COORDS_CITY,
     NO_COORDS_OFFICE_STREET,
     null,
+  ),
+];
+
+export const SPEEDY_FIXTURE_OFFICES: OfficeRecord[] = [
+  office(
+    SPEEDY_OFFICE_A.code,
+    SPEEDY_CITY,
+    "ПРОБНО СПИДИ - КИРИЛ И МЕТОДИЙ (УЛ.)",
+    SPEEDY_OFFICE_A.street,
+    near(60),
+  ),
+  office(
+    SPEEDY_OFFICE_B.code,
+    SPEEDY_CITY,
+    "ПРОБНО СПИДИ - ГАРАТА",
+    SPEEDY_OFFICE_B.street,
+    near(61),
   ),
 ];

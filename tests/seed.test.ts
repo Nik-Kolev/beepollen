@@ -5,6 +5,8 @@ import { after, test } from "node:test";
 import { readOfficeSnapshot } from "@/lib/office-snapshot";
 import prisma from "@/lib/prisma";
 
+import { SPEEDY_FIXTURE_OFFICES } from "./support/fixture-offices";
+
 after(async () => {
   await prisma.$disconnect();
 });
@@ -63,5 +65,8 @@ test("each carrier's seed leaves the other carrier's offices alone", async () =>
   const speedyRows = await prisma.deliveryOffice.count({
     where: { carrier: "SPEEDY" },
   });
-  assert.equal(speedyRows, readOfficeSnapshot("SPEEDY").length);
+  assert.equal(
+    speedyRows,
+    readOfficeSnapshot("SPEEDY").length + SPEEDY_FIXTURE_OFFICES.length,
+  );
 });

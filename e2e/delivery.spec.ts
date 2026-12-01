@@ -1,5 +1,8 @@
 import { expect, type Page, test } from "@playwright/test";
 
+import { FIELD_ERROR } from "@/lib/checkout-messages";
+import { CONSENT_WORDING } from "@/lib/consent";
+
 import {
   BIG_CITY,
   BIG_CITY_OFFICES,
@@ -13,6 +16,9 @@ import {
   SMALL_CITY,
   SMALL_CITY_OFFICE_A,
   SMALL_CITY_OFFICE_B,
+  SPEEDY_CITY,
+  SPEEDY_OFFICE_A,
+  SPEEDY_OFFICE_B,
 } from "../tests/support/fixture-offices";
 import { seedCart } from "./seed-cart";
 
@@ -20,10 +26,13 @@ const SMALL_CITY_QUERY = "пробна ма";
 const LARGE_CITY_TOTAL = `${LARGE_CITY_OFFICES} офиса`;
 const BIG_CITY_TOTAL = `${BIG_CITY_OFFICES} офиса`;
 
-const OFFICE_REQUIRED =
-  "Изберете офис на Еконт, до който да получите поръчката.";
+const OFFICE_REQUIRED = FIELD_ERROR.officeCode;
 
-async function openPicker(page: Page) {
+function carrierRadio(page: Page, name: string) {
+  return page.getByRole("radio", { name, exact: true });
+}
+
+async function openPicker(page: Page, carrier: string | null = "Еконт") {
   await seedCart(page, {
     version: 2,
     items: [
@@ -35,6 +44,7 @@ async function openPicker(page: Page) {
     ],
   });
   await page.goto("/checkout");
+  if (carrier) await carrierRadio(page, carrier).check();
 }
 
 function cityInput(page: Page) {
@@ -65,6 +75,109 @@ function statusLine(page: Page) {
 function selectedPanel(page: Page) {
   return page.getByText("Избран офис", { exact: true }).locator("xpath=..");
 }
+
+test("no carrier is chosen at first, and the city field waits for one", async ({
+  page,
+}) => {
+  await openPicker(page, null);
+
+  await expect(carrierRadio(page, "Еконт")).not.toBeChecked();
+  await expect(carrierRadio(page, "Спиди")).not.toBeChecked();
+  await expect(cityInput(page)).toHaveCount(0);
+
+  await carrierRadio(page, "Спиди").check();
+
+  await expect(cityInput(page)).toBeVisible();
+});
+
+test("Speedy lists only its own cities and offices, under readable names", async ({
+  page,
+}) => {
+  await openPicker(page, "Спиди");
+
+  await cityInput(page).fill(SMALL_CITY);
+  await expect(
+    page.getByText("Няма град с това име в списъка на Спиди."),
+  ).toBeVisible();
+
+  await chooseCity(page, SPEEDY_CITY);
+
+  const speedyOffices = page.getByRole("radiogroup", {
+    name: "Офиси на Спиди",
+  });
+  await expect(speedyOffices.getByRole("radio")).toHaveCount(2);
+  await expect(
+    speedyOffices.getByText(SPEEDY_OFFICE_A.heading, { exact: true }),
+  ).toBeVisible();
+  await expect(
+    speedyOffices.getByText(SPEEDY_OFFICE_B.heading, { exact: true }),
+  ).toBeVisible();
+});
+
+test("Popovo is not offered as a Speedy city either", async ({ page }) => {
+  await openPicker(page, "Спиди");
+
+  await cityInput(page).fill("Попово");
+  await expect(
+    page.getByText("Няма град с това име в списъка на Спиди."),
+  ).toBeVisible();
+});
+
+test("switching the carrier clears the chosen city and office", async ({
+  page,
+}) => {
+  await openPicker(page);
+  await chooseCity(page, SMALL_CITY);
+  await officeRow(page, SMALL_CITY_OFFICE_A.street).click();
+  await expect(selectedPanel(page)).toContainText(SMALL_CITY_OFFICE_A.heading);
+
+  await carrierRadio(page, "Спиди").check();
+
+  await expect(page.getByText("Избран офис")).toHaveCount(0);
+  await expect(cityInput(page)).toHaveValue("");
+
+  await carrierRadio(page, "Еконт").check();
+
+  await expect(page.getByText("Избран офис")).toHaveCount(0);
+  await expect(cityInput(page)).toHaveValue("");
+});
+
+test("a refused submission keeps the map it already drew", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  const octet = () => Math.floor(Math.random() * 254) + 1;
+  await page.setExtraHTTPHeaders({
+    "x-real-ip": `198.19.${octet()}.${octet()}`,
+  });
+
+  await openPicker(page);
+  await page.getByLabel("Име и фамилия").fill("Мария Иванова");
+  await page.getByLabel("Имейл", { exact: true }).fill("maria@example.com");
+  await page.getByLabel("Телефон", { exact: true }).fill("0899777888");
+  await page
+    .getByRole("checkbox", { name: CONSENT_WORDING.TERMS, exact: true })
+    .check();
+  await chooseCity(page, SMALL_CITY);
+  await expect(page.locator(".leaflet-container")).toBeVisible();
+  const map = page.locator(".leaflet-container canvas");
+  await map.evaluate((element) => {
+    element.dataset.drawn = "first";
+  });
+
+  await page
+    .getByRole("button", { name: "Поръчай с плащане при доставка" })
+    .click();
+  await expect(officeGroup(page)).toHaveAttribute("aria-invalid", "true");
+  await page.evaluate(
+    () =>
+      new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+      ),
+  );
+
+  await expect(map).toHaveAttribute("data-drawn", "first");
+  expect(errors).toEqual([]);
+});
 
 test("typing in the city field lists matching Bulgarian cities, and reports when none match", async ({
   page,

@@ -2,7 +2,7 @@ import { cache } from "react";
 
 import type { Carrier } from "@/generated/prisma/enums";
 import { LOCAL_DELIVERY_CITY } from "@/lib/delivery";
-import { officeLabel, sortOffices, type Office } from "@/lib/offices";
+import { officeName, sortOffices, type Office } from "@/lib/offices";
 import prisma from "@/lib/prisma";
 
 export const listOffices = cache(
@@ -25,7 +25,7 @@ export const listOffices = cache(
 
     const offices = rows.map(({ latitude, longitude, ...office }) => ({
       ...office,
-      label: officeLabel(office.name, office.city),
+      label: officeName(office.name, office.city),
       location:
         latitude !== null && longitude !== null
           ? { lat: latitude, lng: longitude }

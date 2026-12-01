@@ -17,7 +17,15 @@ export type OfficeRecord = Omit<Office, "label" | "carrier">;
 
 export const CHECKOUT_CARRIERS = [
   "ECONT",
+  "SPEEDY",
 ] as const satisfies readonly Carrier[];
+
+export type CheckoutCarrier = (typeof CHECKOUT_CARRIERS)[number];
+
+export const CARRIER_NAMES: Record<Carrier, string> = {
+  ECONT: "Еконт",
+  SPEEDY: "Спиди",
+};
 
 export const TODO_ECONT_TARIFF_CENTS = 590;
 
@@ -27,6 +35,154 @@ export function officeLabel(name: string, city: string): string {
   return name === city || name.startsWith(`${city} `)
     ? name
     : `${city}, ${name}`;
+}
+
+const LOWER_WORDS = new Set(["и", "до", "жк", "ул"]);
+
+const LOWER_ABBREVIATIONS = new Set([
+  "ул",
+  "бул",
+  "бл",
+  "кв",
+  "пл",
+  "ген",
+  "кап",
+  "проф",
+  "св",
+]);
+
+const ACRONYMS = new Set([
+  "ВХВП",
+  "ЕСА",
+  "НБУ",
+  "НДК",
+  "НСА",
+  "РПУ",
+  "ТУ",
+  "OMV",
+]);
+
+const CYRILLIC_LOOKALIKES: Record<string, string> = {
+  A: "А",
+  B: "В",
+  C: "С",
+  E: "Е",
+  H: "Н",
+  K: "К",
+  M: "М",
+  O: "О",
+  P: "Р",
+  T: "Т",
+  X: "Х",
+  Y: "У",
+};
+
+const COMMON_WORDS = new Set([
+  "автобусен",
+  "автогара",
+  "бивш",
+  "болница",
+  "булевард",
+  "воденица",
+  "водопад",
+  "военна",
+  "врата",
+  "връх",
+  "възел",
+  "гара",
+  "град",
+  "градина",
+  "градска",
+  "долина",
+  "езерото",
+  "жилища",
+  "зад",
+  "зона",
+  "квартал",
+  "княз",
+  "кукли",
+  "купел",
+  "ливади",
+  "лъчи",
+  "майка",
+  "мост",
+  "окръжие",
+  "опера",
+  "операта",
+  "пазар",
+  "пазара",
+  "паметник",
+  "патриарх",
+  "планина",
+  "поляна",
+  "предградие",
+  "река",
+  "рудник",
+  "село",
+  "срещу",
+  "старата",
+  "терминал",
+  "университет",
+  "хан",
+  "хлебозавода",
+  "хотел",
+  "цар",
+  "църквата",
+  "част",
+  "шосе",
+]);
+
+function recaseWord(word: string, before: string, after: string): string {
+  const lower = word.toLocaleLowerCase("bg-BG");
+  const first = !/\p{L}/u.test(before);
+
+  if (ACRONYMS.has(word) || /\d$/.test(before)) return word;
+  if (!first && COMMON_WORDS.has(lower)) return lower;
+  if (/\d\s*-\s*$/.test(before) && word.length <= 2) return lower;
+  if (after === "." && LOWER_ABBREVIATIONS.has(lower)) return lower;
+  if (after !== "." && LOWER_WORDS.has(lower)) return lower;
+
+  return word[0] + lower.slice(1);
+}
+
+function recase(text: string): string {
+  return text
+    .replace(/\p{L}+/gu, (word) =>
+      /\p{Script=Cyrillic}/u.test(word)
+        ? word.replace(
+            /[A-Z]/g,
+            (letter) => CYRILLIC_LOOKALIKES[letter] ?? letter,
+          )
+        : word,
+    )
+    .replace(/Ж\.К\./g, "\0")
+    .replace(/\p{L}+/gu, (word, offset: number, whole: string) =>
+      recaseWord(
+        word,
+        whole.slice(0, offset),
+        whole[offset + word.length] ?? "",
+      ),
+    )
+    .replace(/\0/g, "ж.к.");
+}
+
+export function officeName(name: string, city: string): string {
+  const trimmed = name.trim().replace(/\s+/g, " ");
+  const head = trimmed.slice(0, city.length);
+  const startsWithCity =
+    head.toLocaleLowerCase("bg-BG") === city.toLocaleLowerCase("bg-BG") &&
+    !/\p{L}/u.test(trimmed[city.length] ?? "");
+  const rest = startsWithCity
+    ? trimmed.slice(city.length).replace(/^[\s\-–]+/, "")
+    : trimmed;
+
+  if (!rest || rest.toLocaleLowerCase("bg-BG") === "офис") return city;
+
+  return /\p{Ll}/u.test(rest) ? rest : recase(rest);
+}
+
+export function officeTitle(office: Pick<Office, "label">): string {
+  return `Офис ${office.label}`;
 }
 
 export function officeCount(total: number): string {

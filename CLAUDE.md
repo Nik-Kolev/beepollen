@@ -714,6 +714,12 @@ the consents. Its choice reaches the action as a hidden `officeCode` and is held
 in `CheckoutForm`, which never unmounts, so a refused submission keeps it like
 every other answer.
 
+The buyer picks „Еконт“ or „Спиди“ first, neither chosen at the start, and the
+picker mounts only then, keyed on the carrier so a switch clears city and
+office. It is handed that carrier's offices through a `useMemo`: the map is
+rebuilt whenever its `offices` array changes identity, and a fresh filter per
+render rebuilt it on every refused submit, throwing in a production build.
+
 An order for Попово is delivered by hand and arranged by phone: its checkbox
 folds the picker away and the order is stored as `LOCAL` with every office column
 null. The picker stays mounted, hidden and `inert`, so the fold can animate; it
@@ -756,10 +762,13 @@ spend one of the attempts the rate limiter allows. Asserting that the
 refusal never appeared does not catch it — the assertion passes while the answer
 is still in flight, so `e2e/delivery.spec.ts` counts the page's POSTs instead.
 
-An office's `name` is not its heading. Many are named after their own
-city, so the heading strips a repeated city prefix, and Econt reports no
-settlement type — there is no way to write `гр.` or `с.` correctly, and the list
-holds villages. The directions link omits `origin` so Google Maps starts from the
+An office's `name` is not its heading. The heading is „Офис“ and
+`officeName`, which drops the city the buyer already chose — a name that is
+only the city keeps it — and recases Speedy's all-caps names: first word
+capitalised, common nouns and titles lower case, everything else kept as a
+proper name. Its word lists are hand-made from the snapshot, so a sync can
+bring a name they read wrongly. Econt reports no settlement type — there is no
+way to write `гр.` or `с.` correctly, and the list holds villages. The directions link omits `origin` so Google Maps starts from the
 visitor's own location. An office with no coordinates is listed but not
 mapped, and its directions link uses the address.
 

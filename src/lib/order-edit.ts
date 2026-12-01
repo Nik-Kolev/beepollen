@@ -3,11 +3,7 @@ import { z } from "zod";
 import { Carrier } from "@/generated/prisma/enums";
 import { deliveryLabel, orderStatus } from "@/lib/admin-orders";
 import { collapseDuplicates, MAX_LINE_QUANTITY, MAX_LINES } from "@/lib/cart";
-import {
-  DeliveryMethod,
-  deliveryPrice,
-  LOCAL_DELIVERY_CITY,
-} from "@/lib/delivery";
+import { DeliveryMethod, LOCAL_DELIVERY_CITY } from "@/lib/delivery";
 import { findOffice } from "@/lib/delivery-offices";
 import { officePlace } from "@/lib/offices";
 import type { OrderChange } from "@/lib/order-change";
@@ -292,9 +288,7 @@ export async function editOrderContact(
   }
 
   const methodKept = input.deliveryMethod === current.deliveryMethod;
-  const deliveryCents = methodKept
-    ? order.deliveryCents
-    : deliveryPrice(input.deliveryMethod);
+  const deliveryCents = methodKept ? order.deliveryCents : 0;
   const totalCents = itemsCents + deliveryCents;
 
   const changes: OrderChange[] = [];

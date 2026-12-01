@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, test } from "node:test";
 
-import { TODO_ECONT_TARIFF_CENTS } from "@/lib/offices";
 import { orderReferencePrefix, placeOrder } from "@/lib/orders";
 import prisma from "@/lib/prisma";
 
@@ -30,8 +29,8 @@ test("prices and names an order strictly from the database, ignoring anything th
   if (!result.ok) return;
 
   assert.equal(result.order.itemsCents, 3 * 2450);
-  assert.equal(result.order.deliveryCents, TODO_ECONT_TARIFF_CENTS);
-  assert.equal(result.order.totalCents, 3 * 2450 + TODO_ECONT_TARIFF_CENTS);
+  assert.equal(result.order.deliveryCents, 0);
+  assert.equal(result.order.totalCents, 3 * 2450);
   assert.ok(
     result.order.reference.startsWith(orderReferencePrefix(new Date())),
   );
@@ -105,7 +104,7 @@ test("two concurrent submissions of one idempotency key both return the same sin
   if (!first.ok || !second.ok) return;
 
   assert.equal(first.order.id, second.order.id);
-  const expected = 2 * 2450 + TODO_ECONT_TARIFF_CENTS;
+  const expected = 2 * 2450;
   assert.equal(first.order.totalCents, expected);
   assert.equal(second.order.totalCents, expected);
   assert.equal(

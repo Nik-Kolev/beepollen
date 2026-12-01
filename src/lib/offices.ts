@@ -27,8 +27,6 @@ export const CARRIER_NAMES: Record<Carrier, string> = {
   SPEEDY: "Спиди",
 };
 
-export const TODO_ECONT_TARIFF_CENTS = 590;
-
 const collator = new Intl.Collator("bg-BG");
 
 const LOWER_WORDS = new Set(["и", "до", "жк", "ул"]);

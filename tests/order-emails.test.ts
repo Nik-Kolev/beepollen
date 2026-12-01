@@ -553,7 +553,7 @@ test("an order switched to Попово is emailed with hand delivery and no off
 
   const text = sent[0].message.text;
   assert.ok(text.includes(`гр. ${LOCAL_DELIVERY_CITY}`));
-  assert.ok(text.includes("Доставка: безплатна"));
+  assert.ok(text.includes("Доставка: Безплатна"));
   assert.ok(!text.includes(before.officeStreet));
 });
 

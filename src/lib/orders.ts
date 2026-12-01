@@ -3,11 +3,7 @@ import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import { collapseDuplicates, MAX_LINE_QUANTITY, MAX_LINES } from "@/lib/cart";
 import { CONSENT_WORDING } from "@/lib/consent";
-import {
-  DeliveryMethod,
-  deliveryPrice,
-  LOCAL_DELIVERY_CITY,
-} from "@/lib/delivery";
+import { DeliveryMethod, LOCAL_DELIVERY_CITY } from "@/lib/delivery";
 import { findOffice } from "@/lib/delivery-offices";
 import { CHECKOUT_CARRIERS } from "@/lib/offices";
 import { orderingOpen } from "@/lib/ordering";
@@ -279,8 +275,8 @@ export async function placeOrder(
     (total, line) => total + line.unitPriceCents * line.quantity,
     0,
   );
-  const deliveryCents = deliveryPrice(input.deliveryMethod);
-  const totalCents = itemsCents + deliveryCents;
+  const deliveryCents = 0;
+  const totalCents = itemsCents;
 
   if (
     input.shownTotalCents !== undefined &&

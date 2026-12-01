@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { after, test } from "node:test";
 
 import { applyOrderStep } from "@/lib/admin-orders";
-import { deliveryPrice, LOCAL_DELIVERY_CITY } from "@/lib/delivery";
+import { LOCAL_DELIVERY_CITY } from "@/lib/delivery";
 import { readOfficeSnapshot } from "@/lib/office-snapshot";
 import { officePlace } from "@/lib/offices";
 import { parseOrderChanges } from "@/lib/order-change";
@@ -172,7 +172,7 @@ test("another office is read back and snapshotted, and the same method keeps the
     where: { reference },
     data: {
       deliveryCents: 123,
-      totalCents: { increment: 123 - deliveryPrice("OFFICE") },
+      totalCents: { increment: 123 },
     },
   });
   const before = await orderOf(reference);
@@ -198,8 +198,12 @@ test("another office is read back and snapshotted, and the same method keeps the
   assert.equal(order.totalCents, before.totalCents);
 });
 
-test("switching to Попово clears the office and reprices delivery and the total", async () => {
+test("switching an older priced order to Попово clears the office and drops its delivery price from the total", async () => {
   const reference = await place();
+  await prisma.order.update({
+    where: { reference },
+    data: { deliveryCents: 590, totalCents: { increment: 590 } },
+  });
   const before = await orderOf(reference);
 
   const result = await editOrderContact(
@@ -228,7 +232,7 @@ test("switching to Попово clears the office and reprices delivery and the 
   assert.equal(order.totalCents, order.itemsCents);
 });
 
-test("switching from Попово to an office prices the office delivery", async () => {
+test("switching from Попово to an office keeps delivery off the total, since the courier is paid directly", async () => {
   const reference = await place({ deliveryMethod: "LOCAL", officeCode: "" });
 
   const result = await editOrderContact(
@@ -242,8 +246,8 @@ test("switching from Попово to an office prices the office delivery", asyn
   assert.equal(result.ok, true);
   const order = await orderOf(reference);
   assert.equal(order.officeCode, TEST_OFFICE_CODE);
-  assert.equal(order.deliveryCents, deliveryPrice("OFFICE"));
-  assert.equal(order.totalCents, order.itemsCents + order.deliveryCents);
+  assert.equal(order.deliveryCents, 0);
+  assert.equal(order.totalCents, order.itemsCents);
 });
 
 test("an unknown office and an office in Попово are refused and write nothing", async () => {

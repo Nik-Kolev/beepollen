@@ -46,7 +46,7 @@ import {
 } from "@/lib/admin-orders";
 import { CARRIER_NAMES, officePlace } from "@/lib/offices";
 import { requireAdmin } from "@/lib/admin-session";
-import { DeliveryMethod } from "@/lib/delivery";
+import { DeliveryMethod, deliveryText } from "@/lib/delivery";
 import { formatPrice } from "@/lib/money";
 import {
   changeText,
@@ -528,7 +528,10 @@ export default async function AdminOrders({
                             </dd>
                             <dt className="text-ink-soft">Доставка</dt>
                             <dd className="text-right">
-                              {formatPrice(order.deliveryCents)}
+                              {deliveryText(
+                                order.deliveryMethod,
+                                order.deliveryCents,
+                              )}
                             </dd>
                             <dt className="font-semibold">Общо</dt>
                             <dd className="text-brand-deep text-right font-semibold">

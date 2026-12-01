@@ -56,10 +56,8 @@ seeded afterwards, since the seed never updates an existing row's price. They di
 purpose, since equal prices hide a quantity or subtotal bug. The unpublished
 zero-price draft the tests need is not in the seed:
 `scripts/seed-test-fixtures.ts` adds it to the unit and e2e databases after
-seeding, so it never reaches a database anyone reviews. The Econt
-tariff, `TODO_ECONT_TARIFF_CENTS` in `src/lib/offices.ts`, is another invented
-number, for the same reason; it is replaced by calculated Econt prices rather than
-corrected. Ask before inventing a number anywhere else.
+seeding, so it never reaches a database anyone reviews. Ask before inventing a
+number anywhere else.
 
 `ABOUT_TEXT` in `src/lib/producers.ts`, the home page's „За нас“, is the
 owner's own text with only its spelling and punctuation fixed: it is never
@@ -589,10 +587,15 @@ unit test that passes one gives each order its own contact with
 `distinctBuyer()`. A browser checkout always carries an IP, so an e2e helper
 that places more than three orders gives each its own phone and email.
 
-`deliveryCents` is priced by `placeOrder` from the delivery method alone and
-never read from the caller — the tariff for an Econt office, zero for `LOCAL`.
-`totalCents` is the items plus delivery and nothing else: the shop charges no
-cash-on-delivery fee or any other surcharge (decided 21 Nov 2026).
+The shop never charges for delivery: the buyer pays the courier at the office,
+at the courier's tariff, and Попово is free, so `placeOrder` writes
+`deliveryCents` 0 and never reads it from the caller. No carrier publishes a
+price that can be read exactly without an account (decided 1 Dec 2026).
+`totalCents` is the items and nothing else: the shop charges no
+cash-on-delivery fee or any other surcharge (decided 21 Nov 2026). The column
+stays because orders placed before carry a price; `deliveryText` in
+`src/lib/delivery.ts` shows that price when it is above zero and otherwise
+„Безплатна“ or the courier's tariff by method, everywhere delivery is shown.
 
 A `Promotion` lowers one product's price, as a percentage or a fixed price, from
 `startsOn` to `endsOn` inclusive — calendar days in `Europe/Sofia`, stored as

@@ -1,5 +1,5 @@
 import { DeliveryMethod } from "@/generated/prisma/enums";
-import { TODO_ECONT_TARIFF_CENTS } from "@/lib/offices";
+import { formatPrice } from "@/lib/money";
 
 export { DeliveryMethod };
 
@@ -10,8 +10,16 @@ export const DELIVERY_PERIOD =
 
 export const DISPATCH_NOTE = `${DELIVERY_PERIOD} Ако има промяна, ще се свържем с вас.`;
 
-export function deliveryPrice(method: DeliveryMethod): number {
-  return method === DeliveryMethod.LOCAL ? 0 : TODO_ECONT_TARIFF_CENTS;
+export const COURIER_DELIVERY =
+  "по тарифата на куриера, плаща се при получаване";
+
+export function deliveryText(
+  method: DeliveryMethod,
+  deliveryCents: number,
+): string {
+  if (deliveryCents > 0) return formatPrice(deliveryCents);
+
+  return method === DeliveryMethod.LOCAL ? "Безплатна" : COURIER_DELIVERY;
 }
 
 export function inPlace(name: string) {

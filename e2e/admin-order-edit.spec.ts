@@ -347,7 +347,7 @@ test("an order changed on another screen is refused as stale, and Обнови b
   expect(editEvents(reference)).toEqual([]);
 });
 
-test("switching to Попово shows the new delivery price and total, and unticking it again restores the order's office", async ({
+test("switching to Попово changes only the delivery, not the price or total, and unticking it again restores the order's office", async ({
   page,
 }) => {
   const reference = placeEcontOrder(
@@ -368,9 +368,8 @@ test("switching to Попово shows the new delivery price and total, and unti
   await popovo.check();
   await form.getByRole("button", { name: "Запази" }).click();
   const dialog = page.getByRole("dialog", { name: "Сигурни ли сте?" });
-  await expect(dialog.getByText("Цена на доставката")).toBeVisible();
-  await expect(dialog.getByText("Общо")).toBeVisible();
   await expect(dialog.getByText(/→ Попово — на ръка/)).toBeVisible();
+  await expect(dialog.getByRole("listitem")).toHaveCount(1);
   await dialog.getByRole("button", { name: "Да, запази" }).click();
 
   await expect(card.getByText(/Попово — на ръка/).first()).toBeVisible();

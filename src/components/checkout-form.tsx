@@ -49,7 +49,7 @@ import {
 } from "@/lib/checkout-draft";
 import { CONSENT_WORDING } from "@/lib/consent";
 import {
-  deliveryPrice,
+  deliveryText,
   DISPATCH_NOTE,
   LOCAL_DELIVERY_CITY,
 } from "@/lib/delivery";
@@ -163,6 +163,12 @@ function OrderPlaced({
               {formatPrice(order.totalCents)}
             </dd>
           </div>
+          <div className="flex items-baseline gap-2">
+            <dt className="text-ink-soft">Доставка:</dt>
+            <dd>
+              {deliveryText(office ? "OFFICE" : "LOCAL", order.deliveryCents)}
+            </dd>
+          </div>
         </dl>
         {office ? (
           <p className="mt-6">
@@ -262,13 +268,13 @@ function FilledCheckout({
     .filter((line) => !unavailable.has(line.slug));
   const itemsCents = purchasableTotal(sellable);
   const deliveryMethod = answers.localDelivery ? "LOCAL" : "OFFICE";
-  const deliveryCents = deliveryPrice(deliveryMethod);
+  const delivery = deliveryText(deliveryMethod, 0);
+  const deliveryClass =
+    deliveryMethod === "LOCAL"
+      ? "font-semibold"
+      : "text-ink-soft text-right text-sm";
   const blocked = blockedReason(lines);
-  const itemCount = sellable.reduce((total, line) => total + line.quantity, 0);
-  const localTotalCents =
-    itemsCents === null
-      ? null
-      : itemsCents + (itemCount > 0 ? deliveryCents : 0);
+  const localTotalCents = itemsCents;
   const totalStillApplies =
     submittedLocalTotal !== null && submittedLocalTotal === localTotalCents;
   const changedTotal =
@@ -520,11 +526,9 @@ function FilledCheckout({
             })}
           </ul>
 
-          <p className="mt-4 flex items-center justify-between">
+          <p className="mt-4 flex items-baseline justify-between gap-4">
             <span>Доставка</span>
-            <span className="font-semibold tabular-nums">
-              {deliveryCents === 0 ? "Безплатна" : formatPrice(deliveryCents)}
-            </span>
+            <span className={deliveryClass}>{delivery}</span>
           </p>
 
           <p className="mt-4 hidden items-center justify-between text-lg font-semibold lg:flex">
@@ -768,11 +772,7 @@ function FilledCheckout({
                   ))}
                   <li className="flex items-baseline justify-between gap-4">
                     <span>Доставка</span>
-                    <span className="font-semibold tabular-nums">
-                      {deliveryCents === 0
-                        ? "Безплатна"
-                        : formatPrice(deliveryCents)}
-                    </span>
+                    <span className={deliveryClass}>{delivery}</span>
                   </li>
                 </ul>
               </div>

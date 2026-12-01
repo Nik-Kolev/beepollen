@@ -10,7 +10,7 @@ import {
   ownerNotificationEmail,
   withdrawalReceivedEmail,
 } from "@/lib/email/templates";
-import { LOCAL_DELIVERY_CITY } from "@/lib/delivery";
+import { COURIER_DELIVERY, LOCAL_DELIVERY_CITY } from "@/lib/delivery";
 import { escapeHtml } from "@/lib/email/layout";
 import { type EmailClient, sendEmail } from "@/lib/email/transport";
 import { EMAIL_WARNING_LIMIT, emailUsage } from "@/lib/email/usage";
@@ -61,16 +61,22 @@ const ORDER: OrderEmailData = {
     { name: "Пчелен прашец 500 г", quantity: 2, unitPriceCents: 1200 },
     { name: "Пчелен прашец 1 кг", quantity: 1, unitPriceCents: 2200 },
   ],
-  deliveryCents: 590,
-  totalCents: 5190,
+  deliveryMethod: "OFFICE",
+  deliveryCents: 0,
+  totalCents: 4600,
   office: OFFICE,
 };
 
 const LOCAL_ORDER: OrderEmailData = {
   ...ORDER,
+  deliveryMethod: "LOCAL",
   office: null,
-  deliveryCents: 0,
-  totalCents: 4600,
+};
+
+const PRICED_ORDER: OrderEmailData = {
+  ...ORDER,
+  deliveryCents: 590,
+  totalCents: 5190,
 };
 
 const WITHDRAWAL = {
@@ -142,7 +148,7 @@ test("the accepted and updated emails open with the reference, total, delivery a
       `Поръчка: ${ORDER.reference}`,
       `Общо: ${formatPrice(ORDER.totalCents)}`,
       `Доставка: Еконт, ${OFFICE_TEXT}`,
-      "Плащане: при получаване",
+      "Плащане: при получаване, плюс доставката по тарифата на куриера",
     ]);
   }
 
@@ -174,8 +180,8 @@ test("the accepted email lists each line, the delivery and the total", () => {
     assert.ok(body.includes("Пчелен прашец 500 г"));
     assert.ok(body.includes("Пчелен прашец 1 кг"));
     assert.ok(body.includes(formatPrice(2400)));
-    assert.ok(body.includes(formatPrice(590)));
-    assert.ok(body.includes(formatPrice(5190)));
+    assert.ok(body.includes(COURIER_DELIVERY));
+    assert.ok(body.includes(formatPrice(4600)));
     assert.ok(!body.includes("Такса"));
     assert.ok(body.includes(OFFICE_TEXT));
     assert.ok(body.includes("Плащате при получаване."));
@@ -328,7 +334,25 @@ test("the sent email names the office and the sum to pay on collection", () => {
   const { text } = orderSentEmail({ ...ORDER, office: OFFICE });
 
   assert.ok(text.includes(`до офис на Еконт: ${OFFICE_TEXT}.`));
-  assert.ok(text.includes(`При получаване ще платите ${formatPrice(5190)}.`));
+  assert.ok(
+    text.includes(
+      `При получаване ще платите ${formatPrice(4600)} и доставката по тарифата на куриера.`,
+    ),
+  );
+});
+
+test("an older order with a delivery price still shows that price and charges it", () => {
+  const accepted = orderAcceptedEmail(PRICED_ORDER);
+  const sent = orderSentEmail({ ...PRICED_ORDER, office: OFFICE });
+
+  for (const body of [accepted.html, accepted.text]) {
+    assert.ok(body.includes(formatPrice(590)));
+    assert.ok(body.includes(formatPrice(5190)));
+    assert.ok(!body.includes(COURIER_DELIVERY));
+  }
+  assert.ok(
+    sent.text.includes(`При получаване ще платите ${formatPrice(5190)}.`),
+  );
 });
 
 test("an order to a Speedy office names Speedy and the office's readable name in every email", () => {

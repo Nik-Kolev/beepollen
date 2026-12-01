@@ -68,6 +68,7 @@ async function loadOrder(reference: string) {
     contactPhone: order.contactPhone,
     email: order.customer.email,
     items: order.items,
+    deliveryMethod: order.deliveryMethod,
     deliveryCents: order.deliveryCents,
     totalCents: order.totalCents,
     office:

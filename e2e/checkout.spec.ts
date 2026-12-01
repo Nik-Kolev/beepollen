@@ -5,7 +5,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { CHECKOUT_SCROLL_KEY } from "@/lib/checkout-draft";
 import { CARRIER_ERROR, FIELD_ERROR } from "@/lib/checkout-messages";
 import { CONSENT_WORDING } from "@/lib/consent";
-import { DISPATCH_NOTE } from "@/lib/delivery";
+import { COURIER_DELIVERY, DISPATCH_NOTE } from "@/lib/delivery";
 
 import {
   LARGE_CITY,
@@ -418,6 +418,9 @@ test("an order to a Speedy office is accepted and names Speedy", async ({
       `Ще изпратим поръчката до офис на Спиди: ${SPEEDY_CITY}, офис Гарата, ${SPEEDY_OFFICE_B.street}.`,
     ),
   ).toBeVisible();
+  await expect(
+    page.getByText("Доставка:", { exact: true }).locator("xpath=.."),
+  ).toHaveText(`Доставка:${COURIER_DELIVERY}`);
 });
 
 test("a kept city no longer in the list is dropped with its office", async ({
@@ -560,11 +563,11 @@ test("beside the order the summary lists a line per product", async ({
   await expect(summaryRows(page).first()).toContainText("49,00 €");
   await expect(summaryRows(page).last()).toContainText(SECOND_NAME);
   await expect(
-    summaryCard(page).getByText("5,90 €", { exact: true }),
+    summaryCard(page).getByText(COURIER_DELIVERY, { exact: true }),
   ).toBeVisible();
   await expect(recapRows(page).first()).toBeHidden();
   await expect(page.getByText(/такса/i)).toHaveCount(0);
-  await expect(totalLine(page)).toHaveText("Общо100,80 €");
+  await expect(totalLine(page)).toHaveText("Общо94,90 €");
 });
 
 test("on a phone the lines and delivery are listed above the button, with no summary card", async ({
@@ -586,14 +589,14 @@ test("on a phone the lines and delivery are listed above the button, with no sum
       `^${POLLEN_NAME} × 2\\s*49,00\\s€\\s*24,50\\s€ / бр\\.\\s*49,00\\s€/кг$`,
     ),
     new RegExp(`^${SECOND_NAME} × 1\\s*45,90\\s€\\s*45,90\\s€ / бр\\.$`),
-    /^Доставка\s*5,90\s€$/,
+    new RegExp(`^Доставка\\s*${COURIER_DELIVERY}$`),
   ]);
   await expect(recapRows(page).first()).toBeVisible();
   await expect(summaryCard(page)).toBeHidden();
-  await expect(totalLine(page)).toHaveText("Общо100,80 €");
+  await expect(totalLine(page)).toHaveText("Общо94,90 €");
 });
 
-test("local delivery in Popovo drops the office picker and the delivery charge", async ({
+test("local delivery in Popovo drops the office picker and shows free delivery", async ({
   page,
 }) => {
   await seedCart(page, {
@@ -628,7 +631,10 @@ test("local delivery in Popovo drops the office picker and the delivery charge",
   await expect(page.getByLabel("Град", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Град", { exact: true })).toHaveValue("");
   await expect(chosenOffice(page)).toBeHidden();
-  await expect(totalLine(page)).toHaveText("Общо100,80 €");
+  await expect(
+    page.getByText(COURIER_DELIVERY, { exact: true }).filter({ visible: true }),
+  ).toHaveCount(1);
+  await expect(totalLine(page)).toHaveText("Общо94,90 €");
 });
 
 test("a withdrawn product is named and left out of the total", async ({
@@ -653,7 +659,7 @@ test("a withdrawn product is named and left out of the total", async ({
   await expect(withdrawn).not.toContainText("no-such-product");
   await expect(summaryCard(page)).toBeVisible();
   await expect(summaryRows(page)).toHaveCount(2);
-  await expect(totalLine(page)).toHaveText("Общо30,40 €");
+  await expect(totalLine(page)).toHaveText("Общо24,50 €");
 
   await expect(
     page.getByRole("button", { name: "Поръчай с плащане при доставка" }),

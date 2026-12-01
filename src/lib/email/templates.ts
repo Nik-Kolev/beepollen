@@ -8,7 +8,12 @@ import {
   complaintNumber,
   REMEDY_LABEL,
 } from "@/lib/complaint-messages";
-import { DISPATCH_NOTE, LOCAL_DELIVERY_CITY } from "@/lib/delivery";
+import {
+  type DeliveryMethod,
+  deliveryText,
+  DISPATCH_NOTE,
+  LOCAL_DELIVERY_CITY,
+} from "@/lib/delivery";
 import {
   EMAIL_COLOR,
   escapeHtml,
@@ -47,6 +52,7 @@ export type OrderEmailData = {
   contactPhone: string;
   email: string;
   items: { name: string; quantity: number; unitPriceCents: number }[];
+  deliveryMethod: DeliveryMethod;
   deliveryCents: number;
   totalCents: number;
   office: EmailOffice | null;
@@ -119,7 +125,12 @@ function orderSummary(order: OrderEmailData) {
     ["Поръчка", order.reference],
     ["Общо", formatPrice(order.totalCents)],
     ["Доставка", deliveryShort(order)],
-    ["Плащане", "при получаване"],
+    [
+      "Плащане",
+      order.office && order.deliveryCents === 0
+        ? "при получаване, плюс доставката по тарифата на куриера"
+        : "при получаване",
+    ],
   ]);
 }
 
@@ -137,7 +148,7 @@ function linesHtml(order: OrderEmailData) {
 ${rows}
 <tr>
   <td style="padding:8px 0 0;color:${EMAIL_COLOR.inkSoft};">Доставка</td>
-  <td align="right" style="padding:8px 0 0;white-space:nowrap;">${order.deliveryCents === 0 ? "Безплатна" : formatPrice(order.deliveryCents)}</td>
+  <td align="right" style="padding:8px 0 0;">${escapeHtml(deliveryText(order.deliveryMethod, order.deliveryCents))}</td>
 </tr>
 <tr>
   <td style="padding:8px 0 0;font-weight:bold;">Общо</td>
@@ -152,7 +163,7 @@ function linesText(order: OrderEmailData) {
       (item) =>
         `${item.name} — ${item.quantity} × ${formatPrice(item.unitPriceCents)} = ${formatPrice(item.quantity * item.unitPriceCents)}`,
     ),
-    `Доставка: ${order.deliveryCents === 0 ? "безплатна" : formatPrice(order.deliveryCents)}`,
+    `Доставка: ${deliveryText(order.deliveryMethod, order.deliveryCents)}`,
     `Общо: ${formatPrice(order.totalCents)}`,
   ].join("\n");
 }
@@ -607,7 +618,9 @@ export function orderSentEmail(
   order: OrderEmailData & { office: EmailOffice },
 ): EmailMessage {
   const sent = `Здравейте! Изпратихме поръчка ${order.reference} до ${carrierOffice(order.office)}: ${officeText(order.office)}.`;
-  const pay = `При получаване ще платите ${formatPrice(order.totalCents)}.`;
+  const courier =
+    order.deliveryCents > 0 ? "" : " и доставката по тарифата на куриера";
+  const pay = `При получаване ще платите ${formatPrice(order.totalCents)}${courier}.`;
 
   return {
     subject: `Поръчка ${order.reference} е изпратена`,

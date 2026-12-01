@@ -16,6 +16,7 @@ import {
 } from "react";
 
 import { submitOrder } from "@/app/(shop)/checkout/actions";
+import { CarrierChoice } from "@/components/delivery/carrier-choice";
 import { OfficeCityPicker } from "@/components/delivery/office-city-picker";
 import { EmptyCart } from "@/components/empty-cart";
 import { ProductPrice } from "@/components/product-price";
@@ -33,7 +34,6 @@ import { isPurchasable, purchasableTotal, type CartItem } from "@/lib/cart";
 import { newIdempotencyKey } from "@/lib/checkout-payload";
 import {
   blockedReason,
-  CARRIER_ERROR,
   FIELD_ERROR,
   ORDERING_CLOSED,
   summaryError,
@@ -55,7 +55,6 @@ import {
 } from "@/lib/delivery";
 import {
   CARRIER_NAMES,
-  CHECKOUT_CARRIERS,
   type CheckoutCarrier,
   type Office,
 } from "@/lib/offices";
@@ -631,46 +630,13 @@ function FilledCheckout({
             <Reveal open={!answers.localDelivery} animate={deliveryTouched}>
               <div className="pt-4">
                 <p className="text-ink-soft mb-6 text-sm">{DISPATCH_NOTE}</p>
-                <fieldset>
-                  <legend className={LABEL}>Куриер</legend>
-                  <div className="mt-2 grid grid-cols-2 gap-3">
-                    {CHECKOUT_CARRIERS.map((option) => (
-                      <label
-                        key={option}
-                        className={`bg-surface flex min-h-12 cursor-pointer items-center gap-3 rounded-lg px-4 py-3 transition-colors ${
-                          carrier === option
-                            ? "border-action ring-action border ring-1"
-                            : carrierInvalid
-                              ? "border-error border-2"
-                              : "border-line hover:border-action border"
-                        }`}
-                      >
-                        <input
-                          type="radio"
-                          name="carrier"
-                          value={option}
-                          checked={carrier === option}
-                          onChange={() => chooseCarrier(option)}
-                          className="accent-action size-5 shrink-0"
-                          {...(carrierInvalid
-                            ? {
-                                "aria-invalid": true as const,
-                                "aria-describedby": "carrier-error",
-                              }
-                            : {})}
-                        />
-                        <span className="text-ink font-medium">
-                          {CARRIER_NAMES[option]}
-                        </span>
-                      </label>
-                    ))}
-                  </div>
-                  {carrierInvalid && (
-                    <p id="carrier-error" className={INPUT_ERROR_TEXT}>
-                      {CARRIER_ERROR}
-                    </p>
-                  )}
-                </fieldset>
+                <CarrierChoice
+                  name="carrier"
+                  errorId="carrier-error"
+                  value={carrier}
+                  invalid={carrierInvalid}
+                  onChoose={chooseCarrier}
+                />
                 {carrier && (
                   <div className="mt-6">
                     <OfficeCityPicker

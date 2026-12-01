@@ -10,7 +10,7 @@ import {
 } from "@/lib/admin-orders";
 import { requireAdmin } from "@/lib/admin-session";
 import { listOffices } from "@/lib/delivery-offices";
-import type { Office } from "@/lib/offices";
+import { CHECKOUT_CARRIERS, type Office } from "@/lib/offices";
 import { listPublishedProductsForCart } from "@/lib/products";
 import {
   editOrderContact,
@@ -68,12 +68,12 @@ export async function loadEditOptions(): Promise<{
   products: { slug: string; name: string }[];
 }> {
   await requireAdmin();
-  const [offices, products] = await Promise.all([
-    listOffices("ECONT"),
+  const [officeLists, products] = await Promise.all([
+    Promise.all(CHECKOUT_CARRIERS.map((carrier) => listOffices(carrier))),
     listPublishedProductsForCart(),
   ]);
   return {
-    offices,
+    offices: officeLists.flat(),
     products: products
       .filter((product) => product.stock !== "NONE" && product.priceCents > 0)
       .map(({ slug, name }) => ({ slug, name })),

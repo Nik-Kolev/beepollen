@@ -1,7 +1,19 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { officeName } from "@/lib/offices";
+import { officeName, officePlace } from "@/lib/offices";
+
+test("an office's place names its city, then the office by its readable name", () => {
+  assert.equal(
+    officePlace("Пробно Спиди", "ПРОБНО СПИДИ - ГАРАТА"),
+    "Пробно Спиди, офис Гарата",
+  );
+  assert.equal(officePlace("Айтос", "Айтос Автогара"), "Айтос, офис Автогара");
+  assert.equal(
+    officePlace("Асеновград", "Асеновград"),
+    "Асеновград, офис Асеновград",
+  );
+});
 
 test("a mixed-case name loses its city prefix and keeps its own spelling", () => {
   assert.equal(

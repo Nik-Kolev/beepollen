@@ -12,7 +12,6 @@ import {
 import { FIELD, LABEL } from "@/components/form-styles";
 import { TEXT_LINK } from "@/components/link-styles";
 import {
-  CARRIER_LABEL,
   CONSENT_LABEL,
   countOrdersByView,
   daysAgoLabel,
@@ -45,6 +44,7 @@ import {
   undoTarget,
   viberChatHref,
 } from "@/lib/admin-orders";
+import { CARRIER_NAMES, officePlace } from "@/lib/offices";
 import { requireAdmin } from "@/lib/admin-session";
 import { DeliveryMethod } from "@/lib/delivery";
 import { formatPrice } from "@/lib/money";
@@ -478,14 +478,17 @@ export default async function AdminOrders({
                           ) : (
                             <>
                               <p className="mt-1 font-medium">
-                                {order.officeName}
+                                {order.officeCity && order.officeName
+                                  ? officePlace(
+                                      order.officeCity,
+                                      order.officeName,
+                                    )
+                                  : order.officeName}
                               </p>
-                              <p>
-                                {order.officeCity}, {order.officeStreet}
-                              </p>
+                              <p>{order.officeStreet}</p>
                               <p className="text-ink-soft">
                                 {order.officeCarrier &&
-                                  CARRIER_LABEL[order.officeCarrier]}
+                                  CARRIER_NAMES[order.officeCarrier]}
                                 , офис {order.officeCode}
                               </p>
                             </>

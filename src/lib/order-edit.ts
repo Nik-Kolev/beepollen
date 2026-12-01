@@ -9,7 +9,7 @@ import {
   LOCAL_DELIVERY_CITY,
 } from "@/lib/delivery";
 import { findOffice } from "@/lib/delivery-offices";
-import { officeLabel } from "@/lib/offices";
+import { officePlace } from "@/lib/offices";
 import type { OrderChange } from "@/lib/order-change";
 import {
   contactEmailSchema,
@@ -113,7 +113,7 @@ function describeDelivery(
     : [
         order.officeName &&
           order.officeCity &&
-          officeLabel(order.officeName, order.officeCity),
+          officePlace(order.officeCity, order.officeName),
         order.officeStreet,
       ]
         .filter(Boolean)

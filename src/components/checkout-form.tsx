@@ -55,6 +55,7 @@ import {
 } from "@/lib/delivery";
 import {
   CARRIER_NAMES,
+  officePlace,
   type CheckoutCarrier,
   type Office,
 } from "@/lib/offices";
@@ -167,7 +168,7 @@ function OrderPlaced({
           <p className="mt-6">
             Ще изпратим поръчката до офис на {CARRIER_NAMES[office.carrier]}:{" "}
             <span className="font-semibold">
-              {office.city}, офис {office.label}, {office.street}
+              {officePlace(office.city, office.name)}, {office.street}
             </span>
             . {DISPATCH_NOTE}
           </p>

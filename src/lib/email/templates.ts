@@ -1,4 +1,5 @@
 import type {
+  Carrier,
   ComplaintChannel,
   ComplaintRemedy,
 } from "@/generated/prisma/enums";
@@ -22,6 +23,7 @@ import {
   YOUR_EUROPE_GUARANTEES,
 } from "@/lib/legal-guarantee";
 import { formatPrice } from "@/lib/money";
+import { CARRIER_NAMES, officePlace } from "@/lib/offices";
 import { CONTACT_EMAIL, OWNER_PHONE, SELLER, SITE_URL } from "@/lib/site";
 import { formatWithdrawalTime } from "@/lib/withdrawal-messages";
 import {
@@ -47,8 +49,15 @@ export type OrderEmailData = {
   items: { name: string; quantity: number; unitPriceCents: number }[];
   deliveryCents: number;
   totalCents: number;
-  office: { name: string; street: string } | null;
+  office: EmailOffice | null;
   unsubscribeUrl?: string;
+};
+
+export type EmailOffice = {
+  carrier: Carrier;
+  city: string;
+  name: string;
+  street: string;
 };
 
 export type WithdrawalEmailData = {
@@ -72,8 +81,12 @@ function paragraph(html: string) {
   return `<p style="margin:0 0 16px;">${html}</p>`;
 }
 
-function officeText(office: { name: string; street: string }) {
-  return `${office.name}, ${office.street}`;
+function officeText(office: EmailOffice) {
+  return `${officePlace(office.city, office.name)}, ${office.street}`;
+}
+
+function carrierOffice(office: EmailOffice) {
+  return `офис на ${CARRIER_NAMES[office.carrier]}`;
 }
 
 function summaryHtml(rows: [label: string, value: string][]) {
@@ -97,7 +110,7 @@ ${cells}
 
 function deliveryShort(order: Pick<OrderEmailData, "office">) {
   return order.office
-    ? `Еконт, ${officeText(order.office)}`
+    ? `${CARRIER_NAMES[order.office.carrier]}, ${officeText(order.office)}`
     : `На ръка, гр. ${LOCAL_DELIVERY_CITY}`;
 }
 
@@ -146,7 +159,7 @@ function linesText(order: OrderEmailData) {
 
 function deliverySentence(order: OrderEmailData) {
   return order.office
-    ? `Ще изпратим поръчката до офис на Еконт: ${officeText(order.office)}. ${DISPATCH_NOTE}`
+    ? `Ще изпратим поръчката до ${carrierOffice(order.office)}: ${officeText(order.office)}. ${DISPATCH_NOTE}`
     : `Ще се свържем с вас по телефона, за да уговорим доставката в гр. ${LOCAL_DELIVERY_CITY}.`;
 }
 
@@ -267,7 +280,7 @@ export function orderAcceptedEmail(order: OrderEmailData): EmailMessage {
 
 export function ownerNotificationEmail(order: OrderEmailData): EmailMessage {
   const delivery = order.office
-    ? `До офис на Еконт: ${officeText(order.office)}`
+    ? `До ${carrierOffice(order.office)}: ${officeText(order.office)}`
     : `Доставка на ръка в гр. ${LOCAL_DELIVERY_CITY}`;
   const contact = `${order.contactName}, ${order.contactPhone}, ${order.email}`;
 
@@ -591,9 +604,9 @@ export function complaintDecisionEmail(
 }
 
 export function orderSentEmail(
-  order: OrderEmailData & { office: { name: string; street: string } },
+  order: OrderEmailData & { office: EmailOffice },
 ): EmailMessage {
-  const sent = `Здравейте! Изпратихме поръчка ${order.reference} до офис на Еконт: ${officeText(order.office)}.`;
+  const sent = `Здравейте! Изпратихме поръчка ${order.reference} до ${carrierOffice(order.office)}: ${officeText(order.office)}.`;
   const pay = `При получаване ще платите ${formatPrice(order.totalCents)}.`;
 
   return {

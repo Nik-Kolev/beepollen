@@ -31,12 +31,6 @@ export const TODO_ECONT_TARIFF_CENTS = 590;
 
 const collator = new Intl.Collator("bg-BG");
 
-export function officeLabel(name: string, city: string): string {
-  return name === city || name.startsWith(`${city} `)
-    ? name
-    : `${city}, ${name}`;
-}
-
 const LOWER_WORDS = new Set(["и", "до", "жк", "ул"]);
 
 const LOWER_ABBREVIATIONS = new Set([
@@ -179,6 +173,10 @@ export function officeName(name: string, city: string): string {
   if (!rest || rest.toLocaleLowerCase("bg-BG") === "офис") return city;
 
   return /\p{Ll}/u.test(rest) ? rest : recase(rest);
+}
+
+export function officePlace(city: string, name: string): string {
+  return `${city}, офис ${officeName(name, city)}`;
 }
 
 export function officeTitle(office: Pick<Office, "label">): string {

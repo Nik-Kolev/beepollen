@@ -809,7 +809,7 @@ what was added, removed and changed, so a refresh arrives as a reviewable diff.
 A malformed record is dropped rather than failing the list, and a sudden
 collapse in the count is refused, since a truncated response parses like a good
 one.
-`.github/workflows/econt-sync.yml` runs `econt:sync` every Monday and opens a PR from
+`.github/workflows/office-sync.yml` runs `econt:sync` every Monday and opens a PR from
 `chore/econt-sync`, force-pushed each week, so that branch is the workflow's
 and never holds hand-made work. A push or merge made with `GITHUB_TOKEN`
 starts no workflows, so the job dispatches `ci.yml` itself and merges once it

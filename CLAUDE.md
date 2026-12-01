@@ -809,15 +809,20 @@ what was added, removed and changed, so a refresh arrives as a reviewable diff.
 A malformed record is dropped rather than failing the list, and a sudden
 collapse in the count is refused, since a truncated response parses like a good
 one.
-`.github/workflows/office-sync.yml` runs `econt:sync` every Monday and opens a PR from
-`chore/econt-sync`, force-pushed each week, so that branch is the workflow's
-and never holds hand-made work. A push or merge made with `GITHUB_TOKEN`
-starts no workflows, so the job dispatches `ci.yml` itself and merges once it
-passes. It promotes to `main`, then dispatches `image.yml`, which deploys, only
-when `develop` differs from `main` in nothing but the snapshot, and every merge
-is pinned to the commit that was checked, so work landing mid-run is never
-shipped with it. A refresh that reaches `develop` but fails to promote goes
-out with the next manual promotion.
+`.github/workflows/office-sync.yml` runs `econt:sync` and `speedy:sync` on the
+first of each month and opens one PR from `chore/office-sync`, force-pushed
+each run, so that branch is the workflow's and never holds hand-made work. A
+carrier whose refresh fails keeps its snapshot, the other is still refreshed,
+and the run then ends as failed so the failure is seen. A push or merge made
+with `GITHUB_TOKEN` starts no workflows, so the job dispatches `ci.yml` itself
+and merges once it passes. The ruleset requires the branch to be up to date
+with `develop`, so when the merge is refused because `develop` moved during
+the checks, the job rebases the snapshot commit onto it, checks again and
+retries, three times at most. It promotes to `main`, then dispatches
+`image.yml`, which deploys, only when `develop` differs from `main` in nothing
+but the snapshots, and every merge is pinned to the commit that was checked,
+so work landing mid-run is never shipped with it. A refresh that reaches
+`develop` but fails to promote goes out with the next manual promotion.
 The 2.45 MB response is over Next's 2 MB data-cache limit, which is why
 fetching it during a build was never cached and made every build depend on
 Econt being up.
@@ -1009,8 +1014,8 @@ because re-seeding no longer resets an edited price. The test draft and the
 test offices are added after the seed, which deletes every product and office
 missing from its own lists, and before the build, which prerenders the
 checkout's office list. The picker specs and the unit tests' office live in
-`tests/support/fixture-offices.ts`, in made-up cities, so the weekly
-`econt:sync` never moves what they assert. Checkout specs assert
+`tests/support/fixture-offices.ts`, in made-up cities, so the monthly
+office sync never moves what they assert. Checkout specs assert
 seeded totals, so the spec that edits a published product is its own
 `catalogue-edit` project, run after both others and restoring the seeded values.
 `catalogue-fixtures` runs after that one and publishes throwaway products —

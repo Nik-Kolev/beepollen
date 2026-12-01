@@ -83,6 +83,7 @@ test("the shop's pages, the map included, break no rule of the policy", async ({
   }
 
   await visit(page, "/checkout");
+  await page.getByRole("radio", { name: "Еконт", exact: true }).check();
   await page.getByLabel("Град", { exact: true }).fill(SMALL_CITY);
   await page.getByRole("option", { name: SMALL_CITY, exact: true }).click();
   await expect(page.locator(".leaflet-tile-loaded").first()).toBeVisible();

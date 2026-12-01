@@ -12,6 +12,7 @@ const DRAFT: CheckoutDraft = {
   email: "maria.ivanova@example.com",
   phone: "0899777888",
   localDelivery: false,
+  carrier: "SPEEDY",
   city: "Павликени",
   officeCode: "5800",
 };
@@ -37,6 +38,27 @@ test("nothing stored, unreadable JSON or another version is discarded", () => {
   assert.equal(
     parseDraft(
       JSON.stringify({ ...JSON.parse(serializeDraft(DRAFT)), version: 2 }),
+    ),
+    null,
+  );
+});
+
+test("a draft stored before the carrier choice keeps the contact and loses the office", () => {
+  const older = JSON.parse(serializeDraft(DRAFT));
+  delete older.carrier;
+
+  assert.deepEqual(parseDraft(JSON.stringify(older)), {
+    ...DRAFT,
+    carrier: null,
+    city: null,
+    officeCode: null,
+  });
+});
+
+test("a draft naming a carrier the checkout does not offer is discarded", () => {
+  assert.equal(
+    parseDraft(
+      JSON.stringify({ ...JSON.parse(serializeDraft(DRAFT)), carrier: "DHL" }),
     ),
     null,
   );

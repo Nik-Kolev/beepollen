@@ -1,3 +1,4 @@
+import { CHECKOUT_CARRIERS } from "@/lib/offices";
 import { z } from "@/lib/zod";
 
 export const CHECKOUT_DRAFT_KEY = "beepollen.checkout";
@@ -10,6 +11,7 @@ const draftSchema = z.object({
   email: z.string(),
   phone: z.string(),
   localDelivery: z.boolean(),
+  carrier: z.enum(CHECKOUT_CARRIERS).nullable().default(null),
   city: z.string().min(1).nullable(),
   officeCode: z.string().min(1).nullable(),
 });
@@ -31,9 +33,18 @@ export function parseDraft(raw: string | null): CheckoutDraft | null {
 
   if (!result.success) return null;
 
-  const { name, email, phone, localDelivery, city, officeCode } = result.data;
+  const { name, email, phone, localDelivery, carrier, city, officeCode } =
+    result.data;
 
-  return { name, email, phone, localDelivery, city, officeCode };
+  return {
+    name,
+    email,
+    phone,
+    localDelivery,
+    carrier,
+    city: carrier ? city : null,
+    officeCode: carrier ? officeCode : null,
+  };
 }
 
 export function serializeDraft(draft: CheckoutDraft): string {

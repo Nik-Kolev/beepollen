@@ -1,6 +1,6 @@
 "use client";
 
-import type { Office } from "@/lib/offices";
+import { officeTitle, type Office } from "@/lib/offices";
 
 export function OfficeOption({
   office,
@@ -28,7 +28,7 @@ export function OfficeOption({
         className="mt-1 size-5 shrink-0 accent-action"
       />
       <span className="flex min-w-0 flex-col gap-1">
-        <span className="font-medium text-ink">{office.label}</span>
+        <span className="font-medium text-ink">{officeTitle(office)}</span>
         <span className="text-sm text-ink-soft">{office.street}</span>
         <span className="text-sm text-ink-soft">
           {office.hours}

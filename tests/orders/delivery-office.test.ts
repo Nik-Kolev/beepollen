@@ -7,6 +7,7 @@ import { placeOrder } from "@/lib/orders";
 import prisma from "@/lib/prisma";
 
 import { TEST_OFFICE_CODE, validCheckoutInput } from "../support/checkout";
+import { SPEEDY_OFFICE_A } from "../support/fixture-offices";
 
 after(async () => {
   await prisma.$disconnect();
@@ -103,7 +104,7 @@ test("names officeCode when an office is sent with no carrier, and officeCarrier
   );
 });
 
-test("refuses a real Speedy office while the checkout lists none", async () => {
+test("orders to a Speedy office, snapshotting it under its carrier", async () => {
   const speedy = readOfficeSnapshot("SPEEDY").find(
     (office) => office.city !== LOCAL_DELIVERY_CITY,
   );
@@ -114,9 +115,46 @@ test("refuses a real Speedy office while the checkout lists none", async () => {
     null,
   );
 
+  assert.equal(result.ok, true);
+  if (!result.ok) return;
+
+  const order = await prisma.order.findUniqueOrThrow({
+    where: { id: result.order.id },
+  });
+
+  assert.equal(order.deliveryMethod, "OFFICE");
+  assert.equal(order.officeCarrier, "SPEEDY");
+  assert.equal(order.officeCode, speedy.code);
+  assert.equal(order.officeName, speedy.name);
+  assert.equal(order.officeCity, speedy.city);
+});
+
+test("refuses a Speedy office's code sent under Econt", async () => {
+  const result = await placeOrder(
+    validCheckoutInput({
+      officeCarrier: "ECONT",
+      officeCode: SPEEDY_OFFICE_A.code,
+    }),
+    null,
+  );
+
   assert.equal(result.ok, false);
   if (result.ok) return;
-  assert.equal(result.code, "VALIDATION_ERROR");
-  if (result.code !== "VALIDATION_ERROR") return;
-  assert.deepEqual(result.fields, ["officeCarrier"]);
+  assert.equal(result.code, "UNKNOWN_OFFICE");
+});
+
+test("refuses Speedy's own office in the hand-delivery town", async () => {
+  const popovo = readOfficeSnapshot("SPEEDY").find(
+    (office) => office.city === LOCAL_DELIVERY_CITY,
+  );
+  assert.ok(popovo);
+
+  const result = await placeOrder(
+    validCheckoutInput({ officeCarrier: "SPEEDY", officeCode: popovo.code }),
+    null,
+  );
+
+  assert.equal(result.ok, false);
+  if (result.ok) return;
+  assert.equal(result.code, "UNKNOWN_OFFICE");
 });

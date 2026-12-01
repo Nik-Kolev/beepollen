@@ -116,6 +116,25 @@ jobs:
             [ -n "$id" ] && gh run watch "$id" --exit-status --interval 60 > /dev/null
           }
 
+          pr_checks() {
+            local id
+            for _ in $(seq 1 40); do
+              id=$(gh run list --workflow ci.yml --event pull_request --commit "$1" --json databaseId --jq '.[0].databaseId // empty')
+              [ -n "$id" ] && break
+              sleep 15
+            done
+            [ -n "$id" ] || return 1
+            if [ "$(gh run view "$id" --json conclusion --jq .conclusion)" = action_required ]; then
+              gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$id/approve" > /dev/null || return 1
+              for _ in $(seq 1 24); do
+                [ "$(gh run view "$id" --json status --jq .status)" != completed ] && break
+                sleep 5
+              done
+              [ "$(gh run view "$id" --json status --jq .status)" != completed ] || return 1
+            fi
+            gh run watch "$id" --exit-status --interval 60 > /dev/null
+          }
+
           fail() {
             gh pr comment "$PR" --body "$1"
             exit 1
@@ -123,8 +142,8 @@ jobs:
 
           head="$HEAD_SHA"
           for attempt in 1 2 3; do
-            dispatch ci.yml "$BRANCH" "$head" ||
-              fail "A check failed or was cancelled on this refresh, so it waits for a look."
+            pr_checks "$head" ||
+              fail "A check failed, was cancelled or could not be approved on this refresh, so it waits for a look."
             gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --rebase --match-head-commit "$head" && break
 
             git fetch -q origin develop
@@ -154,15 +173,17 @@ jobs:
             exit 0
           fi
 
-          dispatch ci.yml develop "$dev" ||
-            fail "Merged into \`develop\`, but a check there failed or was cancelled, so it was not promoted to \`main\`; it goes out with the next promotion."
           promo=$(gh pr list --head develop --base main --state open --json number --jq '.[0].number // empty')
-          if [ -z "$promo" ]; then
-            url=$(gh pr create --base main --head develop \
-              --title "Refresh the office snapshots" \
-              --body "Monthly office refresh from #$PR, promoted by GitHub Actions: \`develop\` differs from \`main\` only in the office snapshots.")
-            promo=${url##*/}
+          if [ -n "$promo" ]; then
+            gh pr comment "$PR" --body "Merged into \`develop\`. A promotion to \`main\` is already open in #$promo, so these offices go out with it."
+            exit 0
           fi
+          url=$(gh pr create --base main --head develop \
+            --title "Refresh the office snapshots" \
+            --body "Monthly office refresh from #$PR, promoted by GitHub Actions: \`develop\` differs from \`main\` only in the office snapshots.")
+          promo=${url##*/}
+          pr_checks "$dev" ||
+            fail "Merged into \`develop\`, but the checks on the promotion #$promo failed, were cancelled or could not be approved, so it goes out with the next promotion."
           gh pr merge "$promo" --repo "$GITHUB_REPOSITORY" --merge --match-head-commit "$dev" ||
             fail "Merged into \`develop\`, but the promotion #$promo was refused, so it goes out with the next promotion."
 

@@ -248,6 +248,27 @@ test("a withdrawal is acknowledged to the buyer and recorded on the withdrawal",
   assert.equal(await statusOf(reference, "WITHDRAWN"), "SENT");
 });
 
+test("an office order is acknowledged as one even when a snapshot column is empty", async () => {
+  const { reference, input } = await place();
+  await applyOrderStep(reference, "send", "new");
+  await prisma.order.update({
+    where: { reference },
+    data: { officeCity: null },
+  });
+  await withdrawFromOrder(
+    { reference, name: "Иван Иванов", phone: input.phone, email: input.email },
+    null,
+  );
+  const { sent, send } = recorder();
+
+  await sendWithdrawalEmails(reference, send, "");
+
+  assert.ok(sent[0].message.text.includes("уговорим връщането"));
+  assert.ok(
+    !sent[0].message.text.includes("уговорим как да ни върнете стоката"),
+  );
+});
+
 test("a Popovo order withdrawn after the hand-over is acknowledged with a call, not an office", async () => {
   const { reference, input } = await place({
     deliveryMethod: "LOCAL",

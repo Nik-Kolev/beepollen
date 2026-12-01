@@ -5,6 +5,7 @@ import {
   type SubmitEvent,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
   useTransition,
@@ -17,6 +18,7 @@ import {
 } from "@/app/admin/orders/actions";
 import { ORDER_LIST_ID } from "@/components/admin/order-list-id";
 import type { Carrier } from "@/generated/prisma/enums";
+import { CarrierChoice } from "@/components/delivery/carrier-choice";
 import { OfficeCityPicker } from "@/components/delivery/office-city-picker";
 import {
   FIELD,
@@ -26,7 +28,7 @@ import {
 } from "@/components/form-styles";
 import { FIELD_ERROR, UNKNOWN_OFFICE } from "@/lib/checkout-messages";
 import { DeliveryMethod, LOCAL_DELIVERY_CITY } from "@/lib/delivery";
-import { type Office, officeLabel } from "@/lib/offices";
+import { CARRIER_NAMES, type Office, officePlace } from "@/lib/offices";
 import {
   changeText,
   ORDER_CHANGE_LABEL,
@@ -119,13 +121,24 @@ export function OrderEditForm({
   const [answers, setAnswers] = useState(() => answersFrom(original));
   const [options, setOptions] = useState<Options | null>(null);
   const offices = options?.offices ?? null;
+  const carrierOffices = useMemo(
+    () =>
+      offices?.filter((listed) => listed.carrier === answers.officeCarrier) ??
+      null,
+    [offices, answers.officeCarrier],
+  );
+  const sameCarrier =
+    answers.officeCarrier === openedFrom.original.officeCarrier;
   const officeClosed =
-    offices !== null &&
+    carrierOffices !== null &&
+    sameCarrier &&
     answers.officeCode !== "" &&
     answers.officeCode === openedFrom.original.officeCode &&
-    !offices.some((listed) => listed.code === answers.officeCode);
+    !carrierOffices.some((listed) => listed.code === answers.officeCode);
   const cityListed =
-    offices?.some((listed) => listed.city === openedFrom.officeCity) ?? false;
+    sameCarrier &&
+    (carrierOffices?.some((listed) => listed.city === openedFrom.officeCity) ??
+      false);
   const closedNote =
     officeClosed && openedFrom.office && openedFrom.officeCity
       ? { office: openedFrom.office, city: openedFrom.officeCity }
@@ -582,19 +595,45 @@ export function OrderEditForm({
         Доставка на ръка в гр. {LOCAL_DELIVERY_CITY}
       </label>
 
-      {!answers.local && closedNote && (
+      {!answers.local && (
+        <CarrierChoice
+          name={`${id}-carrier`}
+          errorId={`${id}-carrier-error`}
+          value={answers.officeCarrier}
+          invalid={invalid.has("officeCode") && answers.officeCarrier === null}
+          onChoose={(carrier) =>
+            setAnswers((current) =>
+              current.officeCarrier === carrier
+                ? current
+                : {
+                    ...current,
+                    officeCarrier: carrier,
+                    officeCode:
+                      carrier === openedFrom.original.officeCarrier
+                        ? openedFrom.original.officeCode
+                        : "",
+                  },
+            )
+          }
+        />
+      )}
+
+      {!answers.local && closedNote && openedFrom.original.officeCarrier && (
         <p id={closedOfficeNoteId} className="text-error text-sm font-semibold">
           Сегашният офис —{" "}
-          {officeLabel(closedNote.office.name, closedNote.city)},{" "}
-          {closedNote.office.street} — вече не е в списъка на Еконт. Ако не
-          изберете друг, поръчката остава с него.
+          {officePlace(closedNote.city, closedNote.office.name)},{" "}
+          {closedNote.office.street} — вече не е в списъка на{" "}
+          {CARRIER_NAMES[openedFrom.original.officeCarrier]}. Ако не изберете
+          друг, поръчката остава с него.
         </p>
       )}
 
       {!answers.local &&
-        (offices ? (
+        answers.officeCarrier &&
+        (carrierOffices ? (
           <OfficeCityPicker
-            offices={offices}
+            key={answers.officeCarrier}
+            offices={carrierOffices}
             describedBy={closedNote ? closedOfficeNoteId : undefined}
             initialCity={
               answers.officeCode && cityListed ? openedFrom.officeCity : null
@@ -611,7 +650,7 @@ export function OrderEditForm({
             onSelect={(office) =>
               setAnswers((current) => ({
                 ...current,
-                officeCarrier: office?.carrier ?? null,
+                officeCarrier: office?.carrier ?? current.officeCarrier,
                 officeCode: office?.code ?? "",
               }))
             }

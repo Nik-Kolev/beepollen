@@ -5,7 +5,7 @@ import { after, test } from "node:test";
 import { applyOrderStep } from "@/lib/admin-orders";
 import { deliveryPrice, LOCAL_DELIVERY_CITY } from "@/lib/delivery";
 import { readOfficeSnapshot } from "@/lib/office-snapshot";
-import { officeLabel } from "@/lib/offices";
+import { officePlace } from "@/lib/offices";
 import { parseOrderChanges } from "@/lib/order-change";
 import { editOrderContact } from "@/lib/order-edit";
 import { placeOrder } from "@/lib/orders";
@@ -94,7 +94,7 @@ function officeText(order: {
   officeCity: string | null;
   officeStreet: string | null;
 }) {
-  return `${officeLabel(order.officeName ?? "", order.officeCity ?? "")}, ${order.officeStreet}`;
+  return `${officePlace(order.officeCity ?? "", order.officeName ?? "")}, ${order.officeStreet}`;
 }
 
 test("a new name and phone are written to the order and the customer, with an event naming each change", async () => {
@@ -187,7 +187,7 @@ test("another office is read back and snapshotted, and the same method keeps the
     {
       field: "delivery",
       from: officeText(before),
-      to: "Тестово, Тестов офис, ул. Тестова 2",
+      to: "Тестово, офис Тестов офис, ул. Тестова 2",
     },
   ]);
   const order = await orderOf(reference);

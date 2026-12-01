@@ -43,7 +43,14 @@ after(async () => {
   await prisma.$disconnect();
 });
 
-const OFFICE = { name: "Павликени", street: "пл. Стефан Караджа №16" };
+const OFFICE = {
+  carrier: "ECONT" as const,
+  city: "Павликени",
+  name: "Павликени",
+  street: "пл. Стефан Караджа №16",
+};
+
+const OFFICE_TEXT = "Павликени, офис Павликени, пл. Стефан Караджа №16";
 
 const ORDER: OrderEmailData = {
   reference: "BP2210261",
@@ -134,7 +141,7 @@ test("the accepted and updated emails open with the reference, total, delivery a
     assert.deepEqual(summaryRows(html), [
       `Поръчка: ${ORDER.reference}`,
       `Общо: ${formatPrice(ORDER.totalCents)}`,
-      `Доставка: Еконт, ${OFFICE.name}, ${OFFICE.street}`,
+      `Доставка: Еконт, ${OFFICE_TEXT}`,
       "Плащане: при получаване",
     ]);
   }
@@ -148,14 +155,14 @@ test("the accepted and updated emails open with the reference, total, delivery a
 test("the owner's and the sent email open with their own summary", () => {
   assert.deepEqual(summaryRows(ownerNotificationEmail(ORDER).html), [
     `Общо: ${formatPrice(ORDER.totalCents)}`,
-    `Доставка: Еконт, ${OFFICE.name}, ${OFFICE.street}`,
+    `Доставка: Еконт, ${OFFICE_TEXT}`,
   ]);
   assert.deepEqual(
     summaryRows(orderSentEmail({ ...ORDER, office: OFFICE }).html),
     [
       `Поръчка: ${ORDER.reference}`,
       `За плащане: ${formatPrice(ORDER.totalCents)}`,
-      `Офис: ${OFFICE.name}, ${OFFICE.street}`,
+      `Офис: ${OFFICE_TEXT}`,
     ],
   );
 });
@@ -170,7 +177,7 @@ test("the accepted email lists each line, the delivery and the total", () => {
     assert.ok(body.includes(formatPrice(590)));
     assert.ok(body.includes(formatPrice(5190)));
     assert.ok(!body.includes("Такса"));
-    assert.ok(body.includes("Павликени, пл. Стефан Караджа №16"));
+    assert.ok(body.includes(OFFICE_TEXT));
     assert.ok(body.includes("Плащате при получаване."));
     assert.ok(body.includes(`${SITE_URL}/withdraw`));
   }
@@ -320,8 +327,44 @@ test("an order cancelled after the buyer withdrew says so", () => {
 test("the sent email names the office and the sum to pay on collection", () => {
   const { text } = orderSentEmail({ ...ORDER, office: OFFICE });
 
-  assert.ok(text.includes("Павликени, пл. Стефан Караджа №16"));
+  assert.ok(text.includes(`до офис на Еконт: ${OFFICE_TEXT}.`));
   assert.ok(text.includes(`При получаване ще платите ${formatPrice(5190)}.`));
+});
+
+test("an order to a Speedy office names Speedy and the office's readable name in every email", () => {
+  const office = {
+    carrier: "SPEEDY" as const,
+    city: "Пробно Спиди",
+    name: "ПРОБНО СПИДИ - ГАРАТА",
+    street: "ул. Гаровна №7",
+  };
+  const speedy = { ...ORDER, office };
+  const place = "Пробно Спиди, офис Гарата, ул. Гаровна №7";
+
+  assert.ok(
+    orderAcceptedEmail(speedy).text.includes(
+      `Ще изпратим поръчката до офис на Спиди: ${place}.`,
+    ),
+  );
+  assert.ok(
+    orderSentEmail(speedy).text.includes(
+      `Изпратихме поръчка ${ORDER.reference} до офис на Спиди: ${place}.`,
+    ),
+  );
+  assert.equal(
+    summaryRows(ownerNotificationEmail(speedy).html)[1],
+    `Доставка: Спиди, ${place}`,
+  );
+  assert.ok(
+    ownerNotificationEmail(speedy).text.includes(`До офис на Спиди: ${place}`),
+  );
+  for (const message of [
+    orderAcceptedEmail(speedy),
+    orderSentEmail(speedy),
+    ownerNotificationEmail(speedy),
+  ]) {
+    assert.ok(!message.text.includes("офис на Еконт:"), message.text);
+  }
 });
 
 test("an accepted order says nothing about a subscription unless given an unsubscribe link", () => {
@@ -336,7 +379,12 @@ test("an accepted order says nothing about a subscription unless given an unsubs
 
 test("no field of any email can inject markup", () => {
   const hostile = `"'><img src=x onerror=alert(1)>`;
-  const office = { name: hostile, street: hostile };
+  const office = {
+    carrier: "SPEEDY" as const,
+    city: hostile,
+    name: hostile,
+    street: hostile,
+  };
   const order: OrderEmailData = {
     ...ORDER,
     reference: hostile,

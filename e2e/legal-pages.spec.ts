@@ -111,6 +111,20 @@ test("the terms and the checkout link to the legal guarantee notice", async ({
   await expect(rights).toHaveAccessibleDescription("Отваря се в нов раздел.");
 });
 
+test("the terms say office delivery is paid to the courier, not included in the prices", async ({
+  page,
+}) => {
+  await page.goto("/terms");
+
+  await expect(
+    page.getByRole("region", { name: "Продукти и цени" }),
+  ).toContainText("Цените не включват доставката до офис");
+  await expect(page.getByRole("region", { name: "Доставка" })).toContainText(
+    "Доставката до офис се заплаща на куриера при получаване, по неговата тарифа.",
+  );
+  await expect(page.getByText("се показва в поръчката")).toHaveCount(0);
+});
+
 test("the terms carry the withdrawal wording the order email repeats", async ({
   page,
 }) => {

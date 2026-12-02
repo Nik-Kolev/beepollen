@@ -6,7 +6,6 @@ import {
   UNAVAILABLE_LINES,
 } from "@/lib/checkout-messages";
 import { CONSENT_WORDING } from "@/lib/consent";
-import { TODO_ECONT_TARIFF_CENTS } from "@/lib/econt";
 import { formatPrice } from "@/lib/money";
 
 import {
@@ -56,6 +55,7 @@ async function fillCheckout(page: Page, email: string, phone: string) {
   await page
     .getByRole("checkbox", { name: CONSENT_WORDING.TERMS, exact: true })
     .check();
+  await page.getByRole("radio", { name: "Еконт", exact: true }).check();
   await page.getByLabel("Град", { exact: true }).fill(SMALL_CITY);
   await page.getByRole("option", { name: SMALL_CITY, exact: true }).click();
   await page
@@ -338,8 +338,8 @@ test("a price raised after the checkout page loaded is refused with the new tota
   await page.goto("/checkout");
   await fillCheckout(page, "price-raised@example.com", "0899777666");
 
-  const shown = 4590 + TODO_ECONT_TARIFF_CENTS;
-  const charged = 5090 + TODO_ECONT_TARIFF_CENTS;
+  const shown = 4590;
+  const charged = 5090;
   const confirmation = page.getByRole("region", { name: "Потвърждение" });
   await expect(confirmation).toContainText(`Общо${formatPrice(shown)}`);
 
@@ -382,9 +382,9 @@ test("a price raised again between two presses is refused with the newest total 
   await page.goto("/checkout");
   await fillCheckout(page, "price-raised-twice@example.com", "0899777555");
 
-  const shown = 4590 + TODO_ECONT_TARIFF_CENTS;
-  const first = 5090 + TODO_ECONT_TARIFF_CENTS;
-  const second = 5590 + TODO_ECONT_TARIFF_CENTS;
+  const shown = 4590;
+  const first = 5090;
+  const second = 5590;
   const confirmation = page.getByRole("region", { name: "Потвърждение" });
   const main = page.getByRole("main");
   const submit = page.getByRole("button", {
@@ -443,7 +443,7 @@ test("an item sold out after the checkout page loaded is refused and can be remo
   await expect(submit).toBeDisabled();
   await expect(
     page.getByRole("region", { name: "Потвърждение" }),
-  ).toContainText("Общо30,40 €");
+  ).toContainText("Общо24,50 €");
   await main.getByRole("button", { name: `Премахни ${PRODUCT}` }).click();
 
   await expect(

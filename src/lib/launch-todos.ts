@@ -20,11 +20,6 @@ export const LAUNCH_TODOS: LaunchTodo[] = [
     markers: ["TODO_PRICE"],
   },
   {
-    text: "The invented Econt tariff, replaced by calculated Econt prices.",
-    files: ["src/lib/econt.ts", "src/lib/delivery.ts"],
-    markers: ["TODO_ECONT_TARIFF_CENTS"],
-  },
-  {
     text: "The price label shown wherever a product has no price.",
     files: [
       "src/components/product-price.tsx",

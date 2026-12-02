@@ -56,10 +56,8 @@ seeded afterwards, since the seed never updates an existing row's price. They di
 purpose, since equal prices hide a quantity or subtotal bug. The unpublished
 zero-price draft the tests need is not in the seed:
 `scripts/seed-test-fixtures.ts` adds it to the unit and e2e databases after
-seeding, so it never reaches a database anyone reviews. The Econt
-tariff, `TODO_ECONT_TARIFF_CENTS` in `src/lib/econt.ts`, is another invented
-number, for the same reason; it is replaced by calculated Econt prices rather than
-corrected. Ask before inventing a number anywhere else.
+seeding, so it never reaches a database anyone reviews. Ask before inventing a
+number anywhere else.
 
 `ABOUT_TEXT` in `src/lib/producers.ts`, the home page's „За нас“, is the
 owner's own text with only its spelling and punctuation fixed: it is never
@@ -534,6 +532,14 @@ build that shipped it. Its carrier, code, name, city and street are then
 snapshotted onto the order rather than referenced, because `econt:sync` can drop
 an office.
 
+An office delivery is `deliveryMethod: OFFICE`, and the carrier lives only in
+`officeCarrier`, which checkout sends with the office code. The checkout accepts
+only the carriers in `CHECKOUT_CARRIERS` (`src/lib/offices.ts`), so a crafted
+request cannot order to a carrier whose offices the page does not list; a
+carrier joins it in the change that lists its offices. The admin edit takes any
+carrier. Renaming an enum value needs a hand-written `UPDATE` migration: SQLite
+stores enums as text, so `prisma migrate diff` writes nothing for it.
+
 The email is trimmed and lowercased before it keys `Customer`, and the phone is
 accepted only as a Bulgarian number and stored as `+359…`, because Econt
 delivers only in Bulgaria.
@@ -581,10 +587,15 @@ unit test that passes one gives each order its own contact with
 `distinctBuyer()`. A browser checkout always carries an IP, so an e2e helper
 that places more than three orders gives each its own phone and email.
 
-`deliveryCents` is priced by `placeOrder` from the delivery method alone and
-never read from the caller — the tariff for an Econt office, zero for `LOCAL`.
-`totalCents` is the items plus delivery and nothing else: the shop charges no
-cash-on-delivery fee or any other surcharge (decided 21 Nov 2026).
+The shop never charges for delivery: the buyer pays the courier at the office,
+at the courier's tariff, and Попово is free, so `placeOrder` writes
+`deliveryCents` 0 and never reads it from the caller. No carrier publishes a
+price that can be read exactly without an account (decided 1 Dec 2026).
+`totalCents` is the items and nothing else: the shop charges no
+cash-on-delivery fee or any other surcharge (decided 21 Nov 2026). The column
+stays because orders placed before carry a price; `deliveryText` in
+`src/lib/delivery.ts` shows that price when it is above zero and otherwise
+„Безплатна“ or the courier's tariff by method, everywhere delivery is shown.
 
 A `Promotion` lowers one product's price, as a percentage or a fixed price, from
 `startsOn` to `endsOn` inclusive — calendar days in `Europe/Sofia`, stored as
@@ -706,6 +717,12 @@ the consents. Its choice reaches the action as a hidden `officeCode` and is held
 in `CheckoutForm`, which never unmounts, so a refused submission keeps it like
 every other answer.
 
+The buyer picks „Еконт“ or „Спиди“ first, neither chosen at the start, and the
+picker mounts only then, keyed on the carrier so a switch clears city and
+office. It is handed that carrier's offices through a `useMemo`: the map is
+rebuilt whenever its `offices` array changes identity, and a fresh filter per
+render rebuilt it on every refused submit, throwing in a production build.
+
 An order for Попово is delivered by hand and arranged by phone: its checkbox
 folds the picker away and the order is stored as `LOCAL` with every office column
 null. The picker stays mounted, hidden and `inert`, so the fold can animate; it
@@ -748,10 +765,13 @@ spend one of the attempts the rate limiter allows. Asserting that the
 refusal never appeared does not catch it — the assertion passes while the answer
 is still in flight, so `e2e/delivery.spec.ts` counts the page's POSTs instead.
 
-An office's `name` is not its heading. Many are named after their own
-city, so the heading strips a repeated city prefix, and Econt reports no
-settlement type — there is no way to write `гр.` or `с.` correctly, and the list
-holds villages. The directions link omits `origin` so Google Maps starts from the
+An office's `name` is not its heading. The heading is „Офис“ and
+`officeName`, which drops the city the buyer already chose — a name that is
+only the city keeps it — and recases Speedy's all-caps names: first word
+capitalised, common nouns and titles lower case, everything else kept as a
+proper name. Its word lists are hand-made from the snapshot, so a sync can
+bring a name they read wrongly. Econt reports no settlement type — there is no
+way to write `гр.` or `с.` correctly, and the list holds villages. The directions link omits `origin` so Google Maps starts from the
 visitor's own location. An office with no coordinates is listed but not
 mapped, and its directions link uses the address.
 
@@ -765,35 +785,57 @@ Econt's office nomenclature is the one service of theirs that takes no
 credentials — `Nomenclatures/NomenclaturesService.getOffices.json` answers an
 unauthenticated POST on `ee.econt.com`, and sending the published demo account's
 credentials is what makes that call fail. Everything else, prices included,
-needs a shop registered at `delivery.econt.com`. Speedy has no equivalent open
-endpoint: `api.speedy.bg/v1/location/office` refuses without a login.
+needs a shop registered at `delivery.econt.com`. Speedy's API,
+`api.speedy.bg/v1/location/office`, refuses without a login, so
+`src/lib/speedy-nomenclature.ts` reads the undocumented endpoints behind
+Speedy's public office map instead, which can change without notice. Its
+`searchOffices.php` returns only the offices matching a query, so it is asked
+once per letter and digit and the ids are unioned — no single letter reaches
+them all — and never for `0`, which it answers as an empty query. Then
+`getOfficeDetails.php` is asked once per office for the address and hours.
 
 Automated stations — Еконтомат, Speedymat, BoxNow — are filtered out of the
 office list, because an order is paid at a counter and a locker takes card only.
-The filter is on `isAPS` and applies to every carrier.
+The filter is Econt's `isAPS`, and Speedy's „Автомат“ type in the search and
+`OFFICE` type in the details.
 
-Nothing in the running app calls Econt. `prisma/data/econt-offices.json` is a
-committed snapshot of every office, the seed fills `DeliveryOffice` from it, and
-`listEcontOffices` reads that table. `npm run econt:sync` is the only caller of
-`src/lib/econt-nomenclature.ts`: it refetches, rewrites the snapshot and reports
+Nothing in the running app calls a carrier. `prisma/data/econt-offices.json`
+and `speedy-offices.json` are committed snapshots of every office, the seed fills
+`DeliveryOffice` from each under its own carrier, and `listOffices` reads
+the Econt rows. `npm run econt:sync` and `npm run speedy:sync`, both
+`scripts/office-sync.ts`, are the only callers of the two nomenclature modules:
+each refetches, rewrites its snapshot and reports
 what was added, removed and changed, so a refresh arrives as a reviewable diff.
 A malformed record is dropped rather than failing the list, and a sudden
 collapse in the count is refused, since a truncated response parses like a good
 one.
-`.github/workflows/econt-sync.yml` runs it every Monday and opens a PR from
-`chore/econt-sync`, force-pushed each week, so that branch is the workflow's
-and never holds hand-made work. A push or merge made with `GITHUB_TOKEN`
-starts no workflows, so the job dispatches `ci.yml` itself and merges once it
-passes. It promotes to `main`, then dispatches `image.yml`, which deploys, only
-when `develop` differs from `main` in nothing but the snapshot, and every merge
-is pinned to the commit that was checked, so work landing mid-run is never
-shipped with it. A refresh that reaches `develop` but fails to promote goes
-out with the next manual promotion.
+`.github/workflows/office-sync.yml` runs `econt:sync` and `speedy:sync` on the
+first of each month and opens one PR from `chore/office-sync`, force-pushed
+each run, so that branch is the workflow's and never holds hand-made work. A
+carrier whose refresh fails keeps its snapshot, the other is still refreshed,
+and the run then ends as failed so the failure is seen. When the bot opens a
+PR or force-pushes to an open one, CI's run for it waits as `action_required`
+until someone approves it, and
+a dispatched `ci.yml` run on the same commit is never counted toward the PR's
+required checks, which kept every refresh PR blocked until 1 Dec. So the job
+approves its PR's own run through the API, waits for it, and merges once it
+passes; the promotion PR it opens to `main` is checked the same way, and an
+already open promotion is left for whoever opened it. A merge made with
+`GITHUB_TOKEN` starts no `push` workflows, so `image.yml` is dispatched by
+hand. Whether `GITHUB_TOKEN` may approve was not yet seen on a real run. The
+ruleset requires the branch to be up to date
+with `develop`, so when the merge is refused because `develop` moved during
+the checks, the job rebases the snapshot commit onto it, checks again and
+retries, three times at most. It promotes to `main`, then dispatches
+`image.yml`, which deploys, only when `develop` differs from `main` in nothing
+but the snapshots, and every merge is pinned to the commit that was checked,
+so work landing mid-run is never shipped with it. A refresh that reaches
+`develop` but fails to promote goes out with the next manual promotion.
 The 2.45 MB response is over Next's 2 MB data-cache limit, which is why
 fetching it during a build was never cached and made every build depend on
 Econt being up.
 
-`src/lib/econt.ts` is client-safe — the type, the label and the sort, nothing
+`src/lib/offices.ts` is client-safe — the type, the label and the sort, nothing
 more — because the picker's client components import from it. The sort is there
 because SQLite orders Cyrillic by code point. The remote call,
 its Zod schema and its mapping live in `econt-nomenclature.ts`, and the Prisma
@@ -980,8 +1022,8 @@ because re-seeding no longer resets an edited price. The test draft and the
 test offices are added after the seed, which deletes every product and office
 missing from its own lists, and before the build, which prerenders the
 checkout's office list. The picker specs and the unit tests' office live in
-`tests/support/fixture-offices.ts`, in made-up cities, so the weekly
-`econt:sync` never moves what they assert. Checkout specs assert
+`tests/support/fixture-offices.ts`, in made-up cities, so the monthly
+office sync never moves what they assert. Checkout specs assert
 seeded totals, so the spec that edits a published product is its own
 `catalogue-edit` project, run after both others and restoring the seeded values.
 `catalogue-fixtures` runs after that one and publishes throwaway products —

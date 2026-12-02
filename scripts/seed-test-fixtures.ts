@@ -1,7 +1,10 @@
-import { officeRow } from "@/lib/econt-snapshot";
+import { officeRow } from "@/lib/office-snapshot";
 import prisma from "@/lib/prisma";
 
-import { FIXTURE_OFFICES } from "../tests/support/fixture-offices";
+import {
+  FIXTURE_OFFICES,
+  SPEEDY_FIXTURE_OFFICES,
+} from "../tests/support/fixture-offices";
 
 const draft = {
   name: "Lorem ipsum",
@@ -27,18 +30,26 @@ async function main() {
   });
   console.log("Seeded the lorem-ipsum test draft.");
 
+  const fixtures = [
+    ...FIXTURE_OFFICES.map((office) => ({ carrier: "ECONT" as const, office })),
+    ...SPEEDY_FIXTURE_OFFICES.map((office) => ({
+      carrier: "SPEEDY" as const,
+      office,
+    })),
+  ];
+
   await prisma.$transaction(
-    FIXTURE_OFFICES.map((office) => {
+    fixtures.map(({ carrier, office }) => {
       const row = officeRow(office);
 
       return prisma.deliveryOffice.upsert({
-        where: { carrier_code: { carrier: "ECONT", code: office.code } },
+        where: { carrier_code: { carrier, code: office.code } },
         update: row,
-        create: { carrier: "ECONT", ...row },
+        create: { carrier, ...row },
       });
     }),
   );
-  console.log(`Seeded ${FIXTURE_OFFICES.length} test offices.`);
+  console.log(`Seeded ${fixtures.length} test offices.`);
 }
 
 main()

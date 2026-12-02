@@ -20,7 +20,13 @@ import {
   LABEL,
 } from "@/components/form-styles";
 import { inPlace } from "@/lib/delivery";
-import { listEcontCities, officeCount, type EcontOffice } from "@/lib/econt";
+import {
+  CARRIER_NAMES,
+  listCities,
+  officeCount,
+  officeTitle,
+  type Office,
+} from "@/lib/offices";
 
 const OfficeMap = dynamic(() => import("./office-map"), {
   ssr: false,
@@ -38,17 +44,7 @@ function normalize(value: string): string {
   return value.trim().toLocaleLowerCase("bg-BG");
 }
 
-function shortOfficeName(office: EcontOffice): string {
-  return office.name.startsWith(`${office.city} `)
-    ? office.name.slice(office.city.length + 1)
-    : office.name;
-}
-
-function officeHeading(office: EcontOffice): string {
-  return `${office.city}, офис ${shortOfficeName(office)}`;
-}
-
-function directionsUrl(office: EcontOffice): string {
+function directionsUrl(office: Office): string {
   const destination = office.location
     ? `${office.location.lat},${office.location.lng}`
     : `${office.city} ${office.street}`;
@@ -96,11 +92,11 @@ export function OfficeCityPicker({
   onCityChange,
   describedBy,
 }: {
-  offices: EcontOffice[];
+  offices: Office[];
   error?: { id: string; message: string } | null;
   initialCity?: string | null;
   initialOfficeCode?: string | null;
-  onSelect?: (office: EcontOffice | null) => void;
+  onSelect?: (office: Office | null) => void;
   onCityChange?: (city: string | null) => void;
   describedBy?: string;
 }) {
@@ -125,7 +121,8 @@ export function OfficeCityPicker({
   const changeOfficeRef = useRef<HTMLButtonElement>(null);
   const pointerRef = useRef(false);
 
-  const cities = useMemo(() => listEcontCities(offices), [offices]);
+  const cities = useMemo(() => listCities(offices), [offices]);
+  const carrierName = offices[0] ? CARRIER_NAMES[offices[0].carrier] : "";
 
   const matchingCities = useMemo(() => {
     const term = normalize(cityQuery);
@@ -275,7 +272,7 @@ export function OfficeCityPicker({
   }, [city, selectedCode, browsing]);
 
   const status = selected
-    ? `Избрахте ${officeHeading(selected)}, ${selected.street}.`
+    ? `Избрахте ${officeTitle(selected)}, ${selected.street}.`
     : !city
       ? ""
       : needsSearch && !officeQuery.trim()
@@ -406,7 +403,7 @@ export function OfficeCityPicker({
 
               {cityOpen && cityQuery.trim() && matchingCities.length === 0 && (
                 <p className="mt-2 pl-4 text-sm text-ink-soft">
-                  Няма град с това име в списъка на Еконт.
+                  Няма град с това име в списъка на {carrierName}.
                 </p>
               )}
 
@@ -419,7 +416,7 @@ export function OfficeCityPicker({
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium text-ink-soft">Избран офис</p>
                 <p className="mt-1 text-lg leading-snug font-semibold text-ink">
-                  {officeHeading(selected)}
+                  {officeTitle(selected)}
                 </p>
                 <p className="text-base text-ink">{selected.street}</p>
                 <p className="mt-1 text-sm text-ink-soft">
@@ -437,7 +434,7 @@ export function OfficeCityPicker({
               </div>
               <ChangeButton
                 ref={changeOfficeRef}
-                label={`Промени офиса ${officeHeading(selected)}`}
+                label={`Промени офиса ${officeTitle(selected)}`}
                 text="Промени"
                 onClick={clearOffice}
               />
@@ -477,7 +474,7 @@ export function OfficeCityPicker({
               <div
                 ref={officeGroupRef}
                 role="radiogroup"
-                aria-label="Офиси на Еконт"
+                aria-label={`Офиси на ${carrierName}`}
                 className="flex flex-col gap-3"
                 onPointerDown={() => {
                   pointerRef.current = true;
@@ -515,6 +512,7 @@ export function OfficeCityPicker({
               <div className="isolate pt-6">
                 <OfficeMap
                   offices={offices}
+                  carrierName={carrierName}
                   visible={mapOffices}
                   selectedCode={selectedCode}
                   onSelect={chooseOffice}

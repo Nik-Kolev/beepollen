@@ -5,7 +5,7 @@ import { SMALL_CITY, SMALL_CITY_OFFICE_A } from "./fixture-offices";
 export const TEST_OFFICE_CODE = SMALL_CITY_OFFICE_A.code;
 
 export const TEST_OFFICE_SNAPSHOT = {
-  deliveryMethod: "ECONT_OFFICE",
+  deliveryMethod: "OFFICE",
   officeCarrier: "ECONT",
   officeCode: TEST_OFFICE_CODE,
   officeName: SMALL_CITY,
@@ -31,7 +31,8 @@ export function validCheckoutInput(
     email: `buyer-${randomUUID()}@example.com`,
     phone: "0888123456",
     items: [{ slug: "pchelen-prashets-500g", quantity: 1 }],
-    deliveryMethod: "ECONT_OFFICE",
+    deliveryMethod: "OFFICE",
+    officeCarrier: "ECONT",
     officeCode: TEST_OFFICE_CODE,
     acceptsTerms: true,
     acceptsOffers: false,

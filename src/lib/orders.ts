@@ -3,12 +3,9 @@ import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import { collapseDuplicates, MAX_LINE_QUANTITY, MAX_LINES } from "@/lib/cart";
 import { CONSENT_WORDING } from "@/lib/consent";
-import {
-  DeliveryMethod,
-  deliveryPrice,
-  LOCAL_DELIVERY_CITY,
-} from "@/lib/delivery";
-import { findEcontOffice } from "@/lib/delivery-offices";
+import { DeliveryMethod, LOCAL_DELIVERY_CITY } from "@/lib/delivery";
+import { findOffice } from "@/lib/delivery-offices";
+import { CHECKOUT_CARRIERS } from "@/lib/offices";
 import { orderingOpen } from "@/lib/ordering";
 import prisma from "@/lib/prisma";
 import {
@@ -84,6 +81,7 @@ export const checkoutInputSchema = z
       .min(1)
       .max(MAX_LINES),
     deliveryMethod: z.enum(DeliveryMethod),
+    officeCarrier: z.enum(CHECKOUT_CARRIERS).optional(),
     officeCode: z.string().trim().max(50),
     acceptsTerms: z.literal(true),
     acceptsOffers: z.boolean(),
@@ -92,7 +90,10 @@ export const checkoutInputSchema = z
     extra_info: z.string().optional(),
   })
   .superRefine((input, ctx) => {
-    if (input.deliveryMethod === "ECONT_OFFICE" && input.officeCode === "") {
+    if (
+      input.deliveryMethod === "OFFICE" &&
+      (input.officeCode === "" || input.officeCarrier === undefined)
+    ) {
       ctx.addIssue({ code: "custom", path: ["officeCode"], message: "" });
     }
   });
@@ -259,12 +260,12 @@ export async function placeOrder(
   }
 
   const office =
-    input.deliveryMethod === "ECONT_OFFICE"
-      ? await findEcontOffice(input.officeCode)
+    input.deliveryMethod === "OFFICE" && input.officeCarrier
+      ? await findOffice(input.officeCarrier, input.officeCode)
       : null;
 
   if (
-    input.deliveryMethod === "ECONT_OFFICE" &&
+    input.deliveryMethod === "OFFICE" &&
     (!office || office.city === LOCAL_DELIVERY_CITY)
   ) {
     return { ok: false, code: "UNKNOWN_OFFICE" };
@@ -274,8 +275,8 @@ export async function placeOrder(
     (total, line) => total + line.unitPriceCents * line.quantity,
     0,
   );
-  const deliveryCents = deliveryPrice(input.deliveryMethod);
-  const totalCents = itemsCents + deliveryCents;
+  const deliveryCents = 0;
+  const totalCents = itemsCents;
 
   if (
     input.shownTotalCents !== undefined &&

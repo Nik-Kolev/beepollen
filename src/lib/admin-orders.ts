@@ -352,11 +352,6 @@ export async function countOrdersByView() {
   ) as Record<OrderView, number>;
 }
 
-export const CARRIER_LABEL: Record<Carrier, string> = {
-  ECONT: "Еконт",
-  SPEEDY: "Спиди",
-};
-
 export const CONSENT_LABEL: Record<ConsentKind, string> = {
   TERMS: "Общи условия",
   OFFERS: "Оферти по имейл",
@@ -553,7 +548,7 @@ type OfficeCandidate = {
 
 export async function findClosedOffices(orders: OfficeCandidate[]) {
   const unsent = orders.flatMap((order) =>
-    order.deliveryMethod === DeliveryMethod.ECONT_OFFICE &&
+    order.deliveryMethod === DeliveryMethod.OFFICE &&
     !order.sentAt &&
     !order.cancelledAt &&
     !order.withdrawnAt &&

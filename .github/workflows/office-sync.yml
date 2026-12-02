@@ -1,0 +1,201 @@
+name: Office sync
+
+on:
+  schedule:
+    - cron: "0 5 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+concurrency:
+  group: office-sync
+  cancel-in-progress: false
+
+env:
+  BRANCH: chore/office-sync
+  SNAPSHOTS: prisma/data/econt-offices.json prisma/data/speedy-offices.json
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: develop
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --strict-allow-scripts
+      - id: econt
+        continue-on-error: true
+        shell: bash
+        run: npm run -s econt:sync | tee "$RUNNER_TEMP/econt.txt"
+      - id: speedy
+        continue-on-error: true
+        shell: bash
+        run: npm run -s speedy:sync | tee "$RUNNER_TEMP/speedy.txt"
+      - id: pr
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ECONT: ${{ steps.econt.outcome }}
+          SPEEDY: ${{ steps.speedy.outcome }}
+        run: |
+          pr=$(gh pr list --head "$BRANCH" --base develop --state open --json number --jq '.[0].number // empty')
+
+          if git diff --quiet -- $SNAPSHOTS; then
+            if [ -n "$pr" ] && [ "$ECONT" = success ] && [ "$SPEEDY" = success ]; then
+              gh pr close "$pr" --delete-branch --comment "Both office lists match \`develop\` again, so there is nothing left to merge."
+            fi
+            exit 0
+          fi
+
+          report() {
+            if [ "$2" != "success" ]; then
+              echo "**$1:** the refresh failed, so its snapshot is unchanged; see the run's log."
+              echo
+              return
+            fi
+            echo "**$1:** $(grep ' offices: ' "$RUNNER_TEMP/$3.txt")"
+            echo
+            echo '~~~text'
+            grep '^  ' "$RUNNER_TEMP/$3.txt" | head -n 400 || true
+            echo '~~~'
+            echo
+          }
+
+          {
+            echo "Monthly refresh of the office lists from \`npm run econt:sync\` and \`npm run speedy:sync\`."
+            echo
+            report Econt "$ECONT" econt
+            report Speedy "$SPEEDY" speedy
+            echo "Opened by GitHub Actions, which runs the checks, merges it once they pass and promotes it to \`main\` when nothing else is waiting there. It stays open only when a check fails or the merge is refused; every month it is refreshed and tried again."
+          } > "$RUNNER_TEMP/body.md"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C "$BRANCH"
+          git add $SNAPSHOTS
+          git commit -m "Refresh the office snapshots"
+          git push --force origin "$BRANCH"
+
+          if [ -n "$pr" ]; then
+            gh pr edit "$pr" --body-file "$RUNNER_TEMP/body.md"
+            gh pr comment "$pr" --body "Refreshed from Econt and Speedy on $(date -u +%F) and tried again."
+          else
+            url=$(gh pr create --base develop --head "$BRANCH" \
+              --title "Refresh the office snapshots" \
+              --body-file "$RUNNER_TEMP/body.md" \
+              --assignee Nik-Kolev)
+            pr=${url##*/}
+          fi
+          echo "number=$pr" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - if: steps.pr.outputs.number != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ steps.pr.outputs.number }}
+          HEAD_SHA: ${{ steps.pr.outputs.sha }}
+        run: |
+          dispatch() {
+            local since id
+            [ -n "$3" ] || return 1
+            since=$(date -u -d "-1 minute" +%Y-%m-%dT%H:%M:%SZ)
+            gh workflow run "$1" --ref "$2"
+            for _ in $(seq 1 40); do
+              sleep 15
+              id=$(gh run list --workflow "$1" --commit "$3" --event workflow_dispatch --created ">=$since" --json databaseId --jq '.[0].databaseId // empty')
+              [ -n "$id" ] && break
+            done
+            [ -n "$id" ] && gh run watch "$id" --exit-status --interval 60 > /dev/null
+          }
+
+          pr_checks() {
+            local id
+            for _ in $(seq 1 40); do
+              id=$(gh run list --workflow ci.yml --event pull_request --commit "$1" --json databaseId --jq '.[0].databaseId // empty')
+              [ -n "$id" ] && break
+              sleep 15
+            done
+            [ -n "$id" ] || return 1
+            if [ "$(gh run view "$id" --json conclusion --jq .conclusion)" = action_required ]; then
+              gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$id/approve" > /dev/null || return 1
+              for _ in $(seq 1 24); do
+                [ "$(gh run view "$id" --json status --jq .status)" != completed ] && break
+                sleep 5
+              done
+              [ "$(gh run view "$id" --json status --jq .status)" != completed ] || return 1
+            fi
+            gh run watch "$id" --exit-status --interval 60 > /dev/null
+          }
+
+          fail() {
+            gh pr comment "$PR" --body "$1"
+            exit 1
+          }
+
+          head="$HEAD_SHA"
+          for attempt in 1 2 3; do
+            pr_checks "$head" ||
+              fail "A check failed, was cancelled or could not be approved on this refresh, so it waits for a look."
+            gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --rebase --match-head-commit "$head" && break
+
+            git fetch -q origin develop
+            if [ "$attempt" = 3 ] || git merge-base --is-ancestor origin/develop "$head"; then
+              fail "The checks passed but GitHub refused the merge, so it waits for a look."
+            fi
+            git rebase -q origin/develop ||
+              fail "\`develop\` moved during the checks and the refresh no longer rebases onto it, so it waits for a look."
+            if git diff --quiet origin/develop HEAD; then
+              gh pr close "$PR" --delete-branch --comment "\`develop\` already holds these offices, so there is nothing left to merge."
+              exit 0
+            fi
+            git push -q --force origin "$BRANCH"
+            head=$(git rev-parse HEAD)
+            gh pr comment "$PR" --body "\`develop\` moved during the checks, so the refresh was rebased onto it and checked again."
+          done
+          git push -q origin --delete "$BRANCH" || true
+
+          exclude=()
+          for snapshot in $SNAPSHOTS; do
+            exclude+=(":(exclude)$snapshot")
+          done
+          git fetch -q origin +main:refs/remotes/origin/main +develop:refs/remotes/origin/develop
+          dev=$(git rev-parse origin/develop)
+          if ! git diff --quiet origin/main "$dev" -- . "${exclude[@]}"; then
+            gh pr comment "$PR" --body "Merged into \`develop\`. Other work there is not on \`main\` yet, so these offices reach the site with the next promotion."
+            exit 0
+          fi
+
+          promo=$(gh pr list --head develop --base main --state open --json number --jq '.[0].number // empty')
+          if [ -n "$promo" ]; then
+            gh pr comment "$PR" --body "Merged into \`develop\`. A promotion to \`main\` is already open in #$promo, so these offices go out with it."
+            exit 0
+          fi
+          url=$(gh pr create --base main --head develop \
+            --title "Refresh the office snapshots" \
+            --body "Monthly office refresh from #$PR, promoted by GitHub Actions: \`develop\` differs from \`main\` only in the office snapshots.")
+          promo=${url##*/}
+          pr_checks "$dev" ||
+            fail "Merged into \`develop\`, but the checks on the promotion #$promo failed, were cancelled or could not be approved, so it goes out with the next promotion."
+          gh pr merge "$promo" --repo "$GITHUB_REPOSITORY" --merge --match-head-commit "$dev" ||
+            fail "Merged into \`develop\`, but the promotion #$promo was refused, so it goes out with the next promotion."
+
+          main=$(git ls-remote origin refs/heads/main | cut -f1) || true
+          dispatch image.yml main "$main" ||
+            fail "Promoted to \`main\` in #$promo, but the image build or deploy failed."
+          gh pr comment "$PR" --body "Promoted to \`main\` in #$promo and deployed."
+      - if: ${{ !cancelled() && (steps.econt.outcome == 'failure' || steps.speedy.outcome == 'failure') }}
+        shell: bash
+        env:
+          ECONT: ${{ steps.econt.outcome }}
+          SPEEDY: ${{ steps.speedy.outcome }}
+        run: |
+          echo "::error::A refresh failed (Econt: $ECONT, Speedy: $SPEEDY)."
+          exit 1

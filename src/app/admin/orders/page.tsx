@@ -12,7 +12,6 @@ import {
 import { FIELD, LABEL } from "@/components/form-styles";
 import { TEXT_LINK } from "@/components/link-styles";
 import {
-  CARRIER_LABEL,
   CONSENT_LABEL,
   countOrdersByView,
   daysAgoLabel,
@@ -45,8 +44,9 @@ import {
   undoTarget,
   viberChatHref,
 } from "@/lib/admin-orders";
+import { CARRIER_NAMES, officePlace } from "@/lib/offices";
 import { requireAdmin } from "@/lib/admin-session";
-import { DeliveryMethod } from "@/lib/delivery";
+import { DeliveryMethod, deliveryText } from "@/lib/delivery";
 import { formatPrice } from "@/lib/money";
 import {
   changeText,
@@ -406,6 +406,7 @@ export default async function AdminOrders({
                           email: order.customer.email,
                           phone: order.contactPhone,
                           deliveryMethod: order.deliveryMethod,
+                          officeCarrier: order.officeCarrier,
                           officeCode: order.officeCode ?? "",
                           items: order.items.map((item) => ({
                             slug: item.slug,
@@ -477,14 +478,17 @@ export default async function AdminOrders({
                           ) : (
                             <>
                               <p className="mt-1 font-medium">
-                                {order.officeName}
+                                {order.officeCity && order.officeName
+                                  ? officePlace(
+                                      order.officeCity,
+                                      order.officeName,
+                                    )
+                                  : order.officeName}
                               </p>
-                              <p>
-                                {order.officeCity}, {order.officeStreet}
-                              </p>
+                              <p>{order.officeStreet}</p>
                               <p className="text-ink-soft">
                                 {order.officeCarrier &&
-                                  CARRIER_LABEL[order.officeCarrier]}
+                                  CARRIER_NAMES[order.officeCarrier]}
                                 , офис {order.officeCode}
                               </p>
                             </>
@@ -524,7 +528,10 @@ export default async function AdminOrders({
                             </dd>
                             <dt className="text-ink-soft">Доставка</dt>
                             <dd className="text-right">
-                              {formatPrice(order.deliveryCents)}
+                              {deliveryText(
+                                order.deliveryMethod,
+                                order.deliveryCents,
+                              )}
                             </dd>
                             <dt className="font-semibold">Общо</dt>
                             <dd className="text-brand-deep text-right font-semibold">

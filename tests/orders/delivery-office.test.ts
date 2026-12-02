@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
 
+import { LOCAL_DELIVERY_CITY } from "@/lib/delivery";
+import { readOfficeSnapshot } from "@/lib/office-snapshot";
 import { placeOrder } from "@/lib/orders";
 import prisma from "@/lib/prisma";
 
 import { TEST_OFFICE_CODE, validCheckoutInput } from "../support/checkout";
+import { SPEEDY_OFFICE_A } from "../support/fixture-offices";
 
 after(async () => {
   await prisma.$disconnect();
@@ -81,4 +84,77 @@ test("snapshots the chosen office onto the order, so the address outlives its ro
   assert.equal(order.officeName, "Тестов офис");
   assert.equal(order.officeCity, "Тестово");
   assert.equal(order.officeStreet, "ул. Тестова 1");
+});
+
+test("names officeCode when an office is sent with no carrier, and officeCarrier when the carrier is unknown", async () => {
+  const missing = await placeOrder(
+    validCheckoutInput({ officeCarrier: undefined }),
+    null,
+  );
+  const unknown = await placeOrder(
+    validCheckoutInput({ officeCarrier: "DHL" }),
+    null,
+  );
+
+  assert.deepEqual(
+    [missing, unknown].map((result) =>
+      !result.ok && result.code === "VALIDATION_ERROR" ? result.fields : null,
+    ),
+    [["officeCode"], ["officeCarrier"]],
+  );
+});
+
+test("orders to a Speedy office, snapshotting it under its carrier", async () => {
+  const speedy = readOfficeSnapshot("SPEEDY").find(
+    (office) => office.city !== LOCAL_DELIVERY_CITY,
+  );
+  assert.ok(speedy);
+
+  const result = await placeOrder(
+    validCheckoutInput({ officeCarrier: "SPEEDY", officeCode: speedy.code }),
+    null,
+  );
+
+  assert.equal(result.ok, true);
+  if (!result.ok) return;
+
+  const order = await prisma.order.findUniqueOrThrow({
+    where: { id: result.order.id },
+  });
+
+  assert.equal(order.deliveryMethod, "OFFICE");
+  assert.equal(order.officeCarrier, "SPEEDY");
+  assert.equal(order.officeCode, speedy.code);
+  assert.equal(order.officeName, speedy.name);
+  assert.equal(order.officeCity, speedy.city);
+});
+
+test("refuses a Speedy office's code sent under Econt", async () => {
+  const result = await placeOrder(
+    validCheckoutInput({
+      officeCarrier: "ECONT",
+      officeCode: SPEEDY_OFFICE_A.code,
+    }),
+    null,
+  );
+
+  assert.equal(result.ok, false);
+  if (result.ok) return;
+  assert.equal(result.code, "UNKNOWN_OFFICE");
+});
+
+test("refuses Speedy's own office in the hand-delivery town", async () => {
+  const popovo = readOfficeSnapshot("SPEEDY").find(
+    (office) => office.city === LOCAL_DELIVERY_CITY,
+  );
+  assert.ok(popovo);
+
+  const result = await placeOrder(
+    validCheckoutInput({ officeCarrier: "SPEEDY", officeCode: popovo.code }),
+    null,
+  );
+
+  assert.equal(result.ok, false);
+  if (result.ok) return;
+  assert.equal(result.code, "UNKNOWN_OFFICE");
 });

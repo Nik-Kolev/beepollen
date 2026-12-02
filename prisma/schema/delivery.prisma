@@ -4,7 +4,7 @@ enum Carrier {
 }
 
 enum DeliveryMethod {
-  ECONT_OFFICE
+  OFFICE
   LOCAL
 }
 

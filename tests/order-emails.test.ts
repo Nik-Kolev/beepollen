@@ -248,6 +248,27 @@ test("a withdrawal is acknowledged to the buyer and recorded on the withdrawal",
   assert.equal(await statusOf(reference, "WITHDRAWN"), "SENT");
 });
 
+test("an office order is acknowledged as one even when a snapshot column is empty", async () => {
+  const { reference, input } = await place();
+  await applyOrderStep(reference, "send", "new");
+  await prisma.order.update({
+    where: { reference },
+    data: { officeCity: null },
+  });
+  await withdrawFromOrder(
+    { reference, name: "Иван Иванов", phone: input.phone, email: input.email },
+    null,
+  );
+  const { sent, send } = recorder();
+
+  await sendWithdrawalEmails(reference, send, "");
+
+  assert.ok(sent[0].message.text.includes("уговорим връщането"));
+  assert.ok(
+    !sent[0].message.text.includes("уговорим как да ни върнете стоката"),
+  );
+});
+
 test("a Popovo order withdrawn after the hand-over is acknowledged with a call, not an office", async () => {
   const { reference, input } = await place({
     deliveryMethod: "LOCAL",
@@ -461,6 +482,7 @@ async function edit(reference: string, overrides: Record<string, unknown>) {
       contactPhone: true,
       customer: { select: { email: true } },
       deliveryMethod: true,
+      officeCarrier: true,
       officeCode: true,
       items: { orderBy: { id: "asc" }, select: { slug: true, quantity: true } },
     },
@@ -470,6 +492,7 @@ async function edit(reference: string, overrides: Record<string, unknown>) {
     email: order.customer.email,
     phone: order.contactPhone,
     deliveryMethod: order.deliveryMethod,
+    officeCarrier: order.officeCarrier,
     officeCode: order.officeCode ?? "",
     items: order.items,
   };
@@ -530,7 +553,7 @@ test("an order switched to Попово is emailed with hand delivery and no off
 
   const text = sent[0].message.text;
   assert.ok(text.includes(`гр. ${LOCAL_DELIVERY_CITY}`));
-  assert.ok(text.includes("Доставка: безплатна"));
+  assert.ok(text.includes("Доставка: Безплатна"));
   assert.ok(!text.includes(before.officeStreet));
 });
 

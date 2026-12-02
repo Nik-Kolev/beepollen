@@ -3,16 +3,21 @@ import { randomUUID } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 
+import { CARRIER_ERROR } from "@/lib/checkout-messages";
+
 import { TEST_ADMIN_EMAIL } from "./admin-env";
 import { signInAs } from "./admin-session";
 import {
   SMALL_CITY,
   SMALL_CITY_OFFICE_A,
+  SPEEDY_CITY,
+  SPEEDY_OFFICE_B,
 } from "../tests/support/fixture-offices";
 import {
   closeOrderOffice,
   editEvents,
   placeEcontOrder,
+  placeLocalOrder,
   renameOrderContact,
 } from "./e2e-db";
 
@@ -109,7 +114,7 @@ test("an unsent order whose office Econt no longer lists says so on its card and
 
   await card.getByRole("button", { name: "Редакция" }).click();
   const form = card.getByRole("form", { name: `Редакция на ${reference}` });
-  const noteText = `Сегашният офис — ${SMALL_CITY}, ${SMALL_CITY_OFFICE_A.street} — вече не е в списъка на Еконт. Ако не изберете друг, поръчката остава с него.`;
+  const noteText = `Сегашният офис — ${SMALL_CITY}, офис ${SMALL_CITY}, ${SMALL_CITY_OFFICE_A.street} — вече не е в списъка на Еконт. Ако не изберете друг, поръчката остава с него.`;
   await expect(form.getByText(noteText, { exact: true })).toBeVisible();
   await expect(
     form.getByRole("button", { name: `Промени града ${SMALL_CITY}` }),
@@ -149,7 +154,7 @@ test("an order whose whole city is gone starts its office choice from the city, 
 
   await card.getByRole("button", { name: "Редакция" }).click();
   const form = card.getByRole("form", { name: `Редакция на ${reference}` });
-  const noteText = `Сегашният офис — ${goneCity}, ${SMALL_CITY_OFFICE_A.street} — вече не е в списъка на Еконт. Ако не изберете друг, поръчката остава с него.`;
+  const noteText = `Сегашният офис — ${goneCity}, офис ${goneCity}, ${SMALL_CITY_OFFICE_A.street} — вече не е в списъка на Еконт. Ако не изберете друг, поръчката остава с него.`;
   const note = form.getByText(noteText, { exact: true });
   await expect(note).toBeVisible();
   const city = form.getByLabel("Град", { exact: true });
@@ -175,6 +180,109 @@ test("an order whose whole city is gone starts its office choice from the city, 
   await card.getByRole("button", { name: "Редакция" }).click();
   await expect(form.getByText("Избран офис", { exact: true })).toBeVisible();
   expect(await note.count()).toBe(0);
+});
+
+test("an Econt order is moved to a Speedy office: the switch clears the office and the card then names Speedy", async ({
+  page,
+}) => {
+  const reference = placeEcontOrder(
+    `edit-${randomUUID()}@example.com`,
+    "0888123456",
+  );
+  const { card, form } = await openEdit(page, reference);
+
+  const econt = form.getByRole("radio", { name: "Еконт", exact: true });
+  await expect(econt).toBeChecked();
+
+  await form.getByRole("radio", { name: "Спиди", exact: true }).check();
+  await expect(form.getByText("Избран офис")).toHaveCount(0);
+  const city = form.getByLabel("Град", { exact: true });
+  await expect(city).toHaveValue("");
+
+  await city.fill(SPEEDY_CITY);
+  await form.getByRole("option", { name: SPEEDY_CITY, exact: true }).click();
+  await form
+    .getByRole("radiogroup", { name: "Офиси на Спиди" })
+    .locator("label")
+    .filter({ hasText: SPEEDY_OFFICE_B.street })
+    .click();
+  await form.getByRole("button", { name: "Запази" }).click();
+
+  const dialog = page.getByRole("dialog", { name: "Сигурни ли сте?" });
+  await expect(dialog.getByRole("listitem")).toHaveText([
+    `Доставка${SMALL_CITY}, офис ${SMALL_CITY}, ${SMALL_CITY_OFFICE_A.street} → ${SPEEDY_CITY}, офис Гарата, ${SPEEDY_OFFICE_B.street}`,
+  ]);
+  await dialog.getByRole("button", { name: "Да, запази" }).click();
+
+  await expect(card.getByRole("button", { name: "Редакция" })).toBeFocused();
+  await card.getByText("Детайли").click();
+  const delivery = card
+    .getByRole("heading", { name: "Доставка", exact: true })
+    .locator("xpath=..");
+  await expect(delivery).toContainText(`${SPEEDY_CITY}, офис Гарата`);
+  await expect(delivery).toContainText(`Спиди, офис ${SPEEDY_OFFICE_B.code}`);
+});
+
+test("a Попово order moved to a courier must name the courier before its office", async ({
+  page,
+}) => {
+  const reference = placeLocalOrder(
+    `edit-${randomUUID()}@example.com`,
+    "0888123456",
+  );
+  await page.goto("/admin/orders?filter=new");
+  const card = page
+    .getByRole("article")
+    .filter({ has: page.getByRole("heading", { name: reference }) });
+  await card.getByRole("button", { name: "Редакция" }).click();
+  const form = card.getByRole("form", { name: `Редакция на ${reference}` });
+
+  await form.getByLabel(/Доставка на ръка/).uncheck();
+  const econt = form.getByRole("radio", { name: "Еконт", exact: true });
+  await expect(econt).not.toBeChecked();
+  await expect(form.getByLabel("Град", { exact: true })).toHaveCount(0);
+
+  await form.getByRole("button", { name: "Запази" }).click();
+
+  await expect(econt).toHaveAttribute("aria-invalid", "true");
+  await expect(econt).toHaveAccessibleDescription(CARRIER_ERROR);
+
+  await form.getByRole("radio", { name: "Спиди", exact: true }).check();
+  await expect(form.getByText(CARRIER_ERROR)).toHaveCount(0);
+  await expect(form.getByLabel("Град", { exact: true })).toBeVisible();
+});
+
+test("switching a closed-office order to another courier and back brings its office and warning back", async ({
+  page,
+}) => {
+  const reference = placeEcontOrder(
+    `edit-${randomUUID()}@example.com`,
+    "0888123456",
+  );
+  closeOrderOffice(reference);
+  await page.goto("/admin/orders?filter=new");
+  const card = page
+    .getByRole("article")
+    .filter({ has: page.getByRole("heading", { name: reference }) });
+  await card.getByRole("button", { name: "Редакция" }).click();
+  const form = card.getByRole("form", { name: `Редакция на ${reference}` });
+  const note = form.getByText(/вече не е в списъка на Еконт/);
+  await expect(note).toBeVisible();
+
+  await form.getByRole("radio", { name: "Спиди", exact: true }).check();
+  await expect(note).toHaveCount(0);
+
+  await form.getByRole("radio", { name: "Еконт", exact: true }).check();
+  await expect(note).toBeVisible();
+  await expect(
+    form.getByRole("button", { name: `Промени града ${SMALL_CITY}` }),
+  ).toBeVisible();
+
+  await form.getByLabel("Телефон", { exact: true }).fill("0899 111 222");
+  await form.getByRole("button", { name: "Запази" }).click();
+  await expect(
+    page.getByRole("dialog", { name: "Сигурни ли сте?" }).getByRole("listitem"),
+  ).toHaveText(["Телефон+359888123456 → +359899111222"]);
 });
 
 test("a refused value is announced, focused and described by its error", async ({
@@ -239,7 +347,7 @@ test("an order changed on another screen is refused as stale, and Обнови b
   expect(editEvents(reference)).toEqual([]);
 });
 
-test("switching to Попово shows the new delivery price and total, and unticking it again restores the order's office", async ({
+test("switching to Попово changes only the delivery, not the price or total, and unticking it again restores the order's office", async ({
   page,
 }) => {
   const reference = placeEcontOrder(
@@ -260,9 +368,8 @@ test("switching to Попово shows the new delivery price and total, and unti
   await popovo.check();
   await form.getByRole("button", { name: "Запази" }).click();
   const dialog = page.getByRole("dialog", { name: "Сигурни ли сте?" });
-  await expect(dialog.getByText("Цена на доставката")).toBeVisible();
-  await expect(dialog.getByText("Общо")).toBeVisible();
   await expect(dialog.getByText(/→ Попово — на ръка/)).toBeVisible();
+  await expect(dialog.getByRole("listitem")).toHaveCount(1);
   await dialog.getByRole("button", { name: "Да, запази" }).click();
 
   await expect(card.getByText(/Попово — на ръка/).first()).toBeVisible();

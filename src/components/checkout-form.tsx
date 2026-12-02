@@ -6,6 +6,7 @@ import {
   useActionState,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
   type ChangeEvent,
@@ -15,6 +16,7 @@ import {
 } from "react";
 
 import { submitOrder } from "@/app/(shop)/checkout/actions";
+import { CarrierChoice } from "@/components/delivery/carrier-choice";
 import { OfficeCityPicker } from "@/components/delivery/office-city-picker";
 import { EmptyCart } from "@/components/empty-cart";
 import { ProductPrice } from "@/components/product-price";
@@ -47,11 +49,16 @@ import {
 } from "@/lib/checkout-draft";
 import { CONSENT_WORDING } from "@/lib/consent";
 import {
-  deliveryPrice,
+  deliveryText,
   DISPATCH_NOTE,
   LOCAL_DELIVERY_CITY,
 } from "@/lib/delivery";
-import type { EcontOffice } from "@/lib/econt";
+import {
+  CARRIER_NAMES,
+  officePlace,
+  type CheckoutCarrier,
+  type Office,
+} from "@/lib/offices";
 import {
   LEGAL_GUARANTEE_PATH,
   LEGAL_GUARANTEE_RIGHTS,
@@ -127,7 +134,7 @@ function OrderPlaced({
   office,
 }: {
   order: PlacedOrder;
-  office: EcontOffice | null;
+  office: Office | null;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
 
@@ -156,12 +163,18 @@ function OrderPlaced({
               {formatPrice(order.totalCents)}
             </dd>
           </div>
+          <div className="flex items-baseline gap-2">
+            <dt className="text-ink-soft">Доставка:</dt>
+            <dd>
+              {deliveryText(office ? "OFFICE" : "LOCAL", order.deliveryCents)}
+            </dd>
+          </div>
         </dl>
         {office ? (
           <p className="mt-6">
-            Ще изпратим поръчката до офис на Еконт:{" "}
+            Ще изпратим поръчката до офис на {CARRIER_NAMES[office.carrier]}:{" "}
             <span className="font-semibold">
-              {office.label}, {office.street}
+              {officePlace(office.city, office.name)}, {office.street}
             </span>
             . {DISPATCH_NOTE}
           </p>
@@ -197,6 +210,8 @@ function FilledCheckout({
   items,
   products,
   offices,
+  carrier,
+  setCarrier,
   office,
   setOffice,
   city,
@@ -215,9 +230,11 @@ function FilledCheckout({
   ready: boolean;
   items: CartItem[];
   products: CartProduct[];
-  offices: EcontOffice[];
-  office: EcontOffice | null;
-  setOffice: Dispatch<SetStateAction<EcontOffice | null>>;
+  offices: Office[];
+  carrier: CheckoutCarrier | null;
+  setCarrier: Dispatch<SetStateAction<CheckoutCarrier | null>>;
+  office: Office | null;
+  setOffice: Dispatch<SetStateAction<Office | null>>;
   city: string | null;
   setCity: Dispatch<SetStateAction<string | null>>;
   restored: boolean;
@@ -250,14 +267,14 @@ function FilledCheckout({
     .filter(isPurchasable)
     .filter((line) => !unavailable.has(line.slug));
   const itemsCents = purchasableTotal(sellable);
-  const deliveryMethod = answers.localDelivery ? "LOCAL" : "ECONT_OFFICE";
-  const deliveryCents = deliveryPrice(deliveryMethod);
+  const deliveryMethod = answers.localDelivery ? "LOCAL" : "OFFICE";
+  const delivery = deliveryText(deliveryMethod, 0);
+  const deliveryClass =
+    deliveryMethod === "LOCAL"
+      ? "font-semibold"
+      : "text-ink-soft text-right text-sm";
   const blocked = blockedReason(lines);
-  const itemCount = sellable.reduce((total, line) => total + line.quantity, 0);
-  const localTotalCents =
-    itemsCents === null
-      ? null
-      : itemsCents + (itemCount > 0 ? deliveryCents : 0);
+  const localTotalCents = itemsCents;
   const totalStillApplies =
     submittedLocalTotal !== null && submittedLocalTotal === localTotalCents;
   const changedTotal =
@@ -369,6 +386,21 @@ function FilledCheckout({
     };
   }
 
+  function chooseCarrier(next: CheckoutCarrier) {
+    if (next === carrier) return;
+
+    markCorrected("officeCode");
+    setCarrier(next);
+    setCity(null);
+    setOffice(null);
+  }
+
+  const carrierInvalid = invalid.has("officeCode") && carrier === null;
+  const carrierOffices = useMemo(
+    () => offices.filter((candidate) => candidate.carrier === carrier),
+    [offices, carrier],
+  );
+
   function onLocalDeliveryChange(event: ChangeEvent<HTMLInputElement>) {
     const { checked } = event.target;
 
@@ -416,6 +448,7 @@ function FilledCheckout({
           items.map(({ slug, quantity }) => ({ slug, quantity })),
         )}
       />
+      <input type="hidden" name="officeCarrier" value={office?.carrier ?? ""} />
       <input type="hidden" name="officeCode" value={office?.code ?? ""} />
 
       <fieldset
@@ -493,11 +526,9 @@ function FilledCheckout({
             })}
           </ul>
 
-          <p className="mt-4 flex items-center justify-between">
+          <p className="mt-4 flex items-baseline justify-between gap-4">
             <span>Доставка</span>
-            <span className="font-semibold tabular-nums">
-              {deliveryCents === 0 ? "Безплатна" : formatPrice(deliveryCents)}
-            </span>
+            <span className={deliveryClass}>{delivery}</span>
           </p>
 
           <p className="mt-4 hidden items-center justify-between text-lg font-semibold lg:flex">
@@ -604,25 +635,36 @@ function FilledCheckout({
             <Reveal open={!answers.localDelivery} animate={deliveryTouched}>
               <div className="pt-4">
                 <p className="text-ink-soft mb-6 text-sm">{DISPATCH_NOTE}</p>
-                <OfficeCityPicker
-                  key={`${restored ? "restored" : "initial"}-${pickerRound}`}
-                  offices={offices}
-                  initialCity={city}
-                  initialOfficeCode={office?.code ?? null}
-                  onCityChange={setCity}
-                  error={
-                    invalid.has("officeCode")
-                      ? {
-                          id: "officeCode-error",
-                          message: FIELD_ERROR.officeCode,
-                        }
-                      : null
-                  }
-                  onSelect={(chosen) => {
-                    markCorrected("officeCode");
-                    setOffice(chosen);
-                  }}
+                <CarrierChoice
+                  name="carrier"
+                  errorId="carrier-error"
+                  value={carrier}
+                  invalid={carrierInvalid}
+                  onChoose={chooseCarrier}
                 />
+                {carrier && (
+                  <div className="mt-6">
+                    <OfficeCityPicker
+                      key={`${restored ? "restored" : "initial"}-${pickerRound}-${carrier}`}
+                      offices={carrierOffices}
+                      initialCity={city}
+                      initialOfficeCode={office?.code ?? null}
+                      onCityChange={setCity}
+                      error={
+                        invalid.has("officeCode")
+                          ? {
+                              id: "officeCode-error",
+                              message: FIELD_ERROR.officeCode,
+                            }
+                          : null
+                      }
+                      onSelect={(chosen) => {
+                        markCorrected("officeCode");
+                        setOffice(chosen);
+                      }}
+                    />
+                  </div>
+                )}
               </div>
             </Reveal>
           </StepCard>
@@ -730,11 +772,7 @@ function FilledCheckout({
                   ))}
                   <li className="flex items-baseline justify-between gap-4">
                     <span>Доставка</span>
-                    <span className="font-semibold tabular-nums">
-                      {deliveryCents === 0
-                        ? "Безплатна"
-                        : formatPrice(deliveryCents)}
-                    </span>
+                    <span className={deliveryClass}>{delivery}</span>
                   </li>
                 </ul>
               </div>
@@ -795,11 +833,12 @@ export function CheckoutForm({
   orderingOpen,
 }: {
   products: CartProduct[];
-  offices: EcontOffice[];
+  offices: Office[];
   orderingOpen: boolean;
 }) {
   const { cart, ready, remove, clear } = useCart();
-  const [office, setOffice] = useState<EcontOffice | null>(null);
+  const [carrier, setCarrier] = useState<CheckoutCarrier | null>(null);
+  const [office, setOffice] = useState<Office | null>(null);
   const [city, setCity] = useState<string | null>(null);
   const [answers, setAnswers] = useState(EMPTY_ANSWERS);
   const [corrected, setCorrected] = useState(NOTHING_CORRECTED);
@@ -814,9 +853,12 @@ export function CheckoutForm({
 
     setRestored(true);
     if (draft) {
+      const carrierOffices = offices.filter(
+        (candidate) => candidate.carrier === draft.carrier,
+      );
       const storedOffice = draft.localDelivery
         ? null
-        : (offices.find(
+        : (carrierOffices.find(
             (candidate) =>
               candidate.code === draft.officeCode &&
               candidate.city === draft.city,
@@ -829,9 +871,10 @@ export function CheckoutForm({
         phone: draft.phone,
         localDelivery: draft.localDelivery,
       }));
+      setCarrier(draft.carrier);
       setCity(
         !draft.localDelivery &&
-          offices.some((candidate) => candidate.city === draft.city)
+          carrierOffices.some((candidate) => candidate.city === draft.city)
           ? draft.city
           : null,
       );
@@ -847,6 +890,7 @@ export function CheckoutForm({
       email: answers.email,
       phone: answers.phone,
       localDelivery: answers.localDelivery,
+      carrier,
       city: answers.localDelivery ? null : city,
       officeCode: answers.localDelivery ? null : (office?.code ?? null),
     };
@@ -855,6 +899,7 @@ export function CheckoutForm({
       !draft.email &&
       !draft.phone &&
       !draft.localDelivery &&
+      !draft.carrier &&
       !draft.city;
 
     if (empty) clearDraft();
@@ -866,6 +911,7 @@ export function CheckoutForm({
     answers.email,
     answers.phone,
     answers.localDelivery,
+    carrier,
     city,
     office,
   ]);
@@ -933,6 +979,8 @@ export function CheckoutForm({
       items={cart.items}
       products={products}
       offices={offices}
+      carrier={carrier}
+      setCarrier={setCarrier}
       office={office}
       setOffice={setOffice}
       city={city}

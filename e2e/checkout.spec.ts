@@ -3,13 +3,17 @@ import { randomInt, randomUUID } from "node:crypto";
 import { expect, type Page, test } from "@playwright/test";
 
 import { CHECKOUT_SCROLL_KEY } from "@/lib/checkout-draft";
+import { CARRIER_ERROR, FIELD_ERROR } from "@/lib/checkout-messages";
 import { CONSENT_WORDING } from "@/lib/consent";
-import { DISPATCH_NOTE } from "@/lib/delivery";
+import { COURIER_DELIVERY, DISPATCH_NOTE } from "@/lib/delivery";
 
 import {
   LARGE_CITY,
   SMALL_CITY,
   SMALL_CITY_OFFICE_A,
+  SPEEDY_CITY,
+  SPEEDY_OFFICE_A,
+  SPEEDY_OFFICE_B,
 } from "../tests/support/fixture-offices";
 import { seedCart } from "./seed-cart";
 
@@ -55,7 +59,12 @@ const OFFICE_CITY = SMALL_CITY;
 const OFFICE_STREET = SMALL_CITY_OFFICE_A.street;
 const OFFICE_HEADING = SMALL_CITY_OFFICE_A.heading;
 
+async function chooseCarrier(page: Page, name = "Еконт") {
+  await page.getByRole("radio", { name, exact: true }).check();
+}
+
 async function chooseOffice(page: Page) {
+  await chooseCarrier(page);
   await page.getByLabel("Град", { exact: true }).fill(OFFICE_CITY);
   await page.getByRole("option", { name: OFFICE_CITY, exact: true }).click();
   await page
@@ -312,6 +321,7 @@ test("a chosen city with no office yet is kept, and so is local delivery", async
   });
   await page.goto("/checkout");
 
+  await chooseCarrier(page);
   await page.getByLabel("Град", { exact: true }).fill(OFFICE_CITY);
   await page.getByRole("option", { name: OFFICE_CITY, exact: true }).click();
   await roundTripThroughCart(page);
@@ -327,7 +337,12 @@ test("a chosen city with no office yet is kept, and so is local delivery", async
   await expect(page.getByLabel(/Поръчката е за гр\. Попово/)).toBeChecked();
 });
 
-async function seedDraft(page: Page, city: string, officeCode: string) {
+async function seedDraft(
+  page: Page,
+  city: string,
+  officeCode: string,
+  carrier = "ECONT",
+) {
   await seedCart(page, {
     version: 2,
     items: [{ slug: POLLEN_SLUG, name: POLLEN_NAME, quantity: 1 }],
@@ -340,11 +355,73 @@ async function seedDraft(page: Page, city: string, officeCode: string) {
       email: "maria.ivanova@example.com",
       phone: "0899777888",
       localDelivery: false,
+      carrier,
       city,
       officeCode,
     }),
   );
 }
+
+test("a kept Speedy office comes back with Speedy chosen", async ({ page }) => {
+  await seedDraft(page, SPEEDY_CITY, SPEEDY_OFFICE_A.code, "SPEEDY");
+  await page.goto("/checkout");
+
+  await expectContactKept(page);
+  await expect(
+    page.getByRole("radio", { name: "Спиди", exact: true }),
+  ).toBeChecked();
+  await expect(chosenOffice(page)).toContainText(SPEEDY_OFFICE_A.heading);
+});
+
+test("a kept office its carrier does not list is dropped, with the carrier kept", async ({
+  page,
+}) => {
+  await seedDraft(page, SPEEDY_CITY, SPEEDY_OFFICE_A.code, "ECONT");
+  await page.goto("/checkout");
+
+  await expectContactKept(page);
+  await expect(
+    page.getByRole("radio", { name: "Еконт", exact: true }),
+  ).toBeChecked();
+  await expect(page.getByLabel("Град", { exact: true })).toHaveValue("");
+  await expect(chosenOffice(page)).toHaveCount(0);
+});
+
+test("an order to a Speedy office is accepted and names Speedy", async ({
+  page,
+}) => {
+  await seedCart(page, {
+    version: 2,
+    items: [{ slug: POLLEN_SLUG, name: POLLEN_NAME, quantity: 1 }],
+  });
+  await page.goto("/checkout");
+
+  const buyer = freshBuyer();
+  await fillContact(page, buyer.email, buyer.phone);
+  await chooseCarrier(page, "Спиди");
+  await page.getByLabel("Град", { exact: true }).fill(SPEEDY_CITY);
+  await page.getByRole("option", { name: SPEEDY_CITY, exact: true }).click();
+  await page
+    .getByRole("radiogroup", { name: "Офиси на Спиди" })
+    .locator("label")
+    .filter({ hasText: SPEEDY_OFFICE_B.street })
+    .click();
+  await page
+    .getByRole("button", { name: "Поръчай с плащане при доставка" })
+    .click();
+
+  await expect(
+    page.getByRole("heading", { name: "Поръчката е приета" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(
+      `Ще изпратим поръчката до офис на Спиди: ${SPEEDY_CITY}, офис Гарата, ${SPEEDY_OFFICE_B.street}.`,
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Доставка:", { exact: true }).locator("xpath=.."),
+  ).toHaveText(`Доставка:${COURIER_DELIVERY}`);
+});
 
 test("a kept city no longer in the list is dropped with its office", async ({
   page,
@@ -486,11 +563,11 @@ test("beside the order the summary lists a line per product", async ({
   await expect(summaryRows(page).first()).toContainText("49,00 €");
   await expect(summaryRows(page).last()).toContainText(SECOND_NAME);
   await expect(
-    summaryCard(page).getByText("5,90 €", { exact: true }),
+    summaryCard(page).getByText(COURIER_DELIVERY, { exact: true }),
   ).toBeVisible();
   await expect(recapRows(page).first()).toBeHidden();
   await expect(page.getByText(/такса/i)).toHaveCount(0);
-  await expect(totalLine(page)).toHaveText("Общо100,80 €");
+  await expect(totalLine(page)).toHaveText("Общо94,90 €");
 });
 
 test("on a phone the lines and delivery are listed above the button, with no summary card", async ({
@@ -512,14 +589,14 @@ test("on a phone the lines and delivery are listed above the button, with no sum
       `^${POLLEN_NAME} × 2\\s*49,00\\s€\\s*24,50\\s€ / бр\\.\\s*49,00\\s€/кг$`,
     ),
     new RegExp(`^${SECOND_NAME} × 1\\s*45,90\\s€\\s*45,90\\s€ / бр\\.$`),
-    /^Доставка\s*5,90\s€$/,
+    new RegExp(`^Доставка\\s*${COURIER_DELIVERY}$`),
   ]);
   await expect(recapRows(page).first()).toBeVisible();
   await expect(summaryCard(page)).toBeHidden();
-  await expect(totalLine(page)).toHaveText("Общо100,80 €");
+  await expect(totalLine(page)).toHaveText("Общо94,90 €");
 });
 
-test("local delivery in Popovo drops the office picker and the delivery charge", async ({
+test("local delivery in Popovo drops the office picker and shows free delivery", async ({
   page,
 }) => {
   await seedCart(page, {
@@ -554,7 +631,10 @@ test("local delivery in Popovo drops the office picker and the delivery charge",
   await expect(page.getByLabel("Град", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Град", { exact: true })).toHaveValue("");
   await expect(chosenOffice(page)).toBeHidden();
-  await expect(totalLine(page)).toHaveText("Общо100,80 €");
+  await expect(
+    page.getByText(COURIER_DELIVERY, { exact: true }).filter({ visible: true }),
+  ).toHaveCount(1);
+  await expect(totalLine(page)).toHaveText("Общо94,90 €");
 });
 
 test("a withdrawn product is named and left out of the total", async ({
@@ -579,7 +659,7 @@ test("a withdrawn product is named and left out of the total", async ({
   await expect(withdrawn).not.toContainText("no-such-product");
   await expect(summaryCard(page)).toBeVisible();
   await expect(summaryRows(page)).toHaveCount(2);
-  await expect(totalLine(page)).toHaveText("Общо30,40 €");
+  await expect(totalLine(page)).toHaveText("Общо24,50 €");
 
   await expect(
     page.getByRole("button", { name: "Поръчай с плащане при доставка" }),
@@ -836,7 +916,7 @@ test.describe("placing an order", () => {
     await expect(emailField(page)).toHaveValue("not-an-email");
   });
 
-  test("an order with no office chosen is refused and says which field", async ({
+  test("an order with no carrier chosen is refused and asks for one", async ({
     page,
   }) => {
     await seedCart(page, {
@@ -850,20 +930,46 @@ test.describe("placing an order", () => {
       .getByRole("button", { name: "Поръчай с плащане при доставка" })
       .click();
 
-    const officeRequired = page.getByText(
-      "Изберете офис на Еконт, до който да получите поръчката.",
-    );
+    const carrierRequired = page.getByText(CARRIER_ERROR);
 
-    await expect(officeRequired).toBeVisible();
+    await expect(carrierRequired).toBeVisible();
     await expect(
       page.getByRole("heading", { name: "Поръчката е приета" }),
     ).toHaveCount(0);
 
+    const econt = page.getByRole("radio", { name: "Еконт", exact: true });
+    await expect(econt).toHaveAttribute("aria-invalid", "true");
+    await expect(econt).toHaveAccessibleDescription(CARRIER_ERROR);
+    await expect(econt).toBeFocused();
+    await expect(page.getByLabel("Град", { exact: true })).toHaveCount(0);
+
+    await chooseCarrier(page, "Спиди");
+
+    await expect(carrierRequired).toHaveCount(0);
+    await expect(page.getByLabel("Град", { exact: true })).toBeVisible();
+  });
+
+  test("an order with a carrier but no office is refused on the city field", async ({
+    page,
+  }) => {
+    await seedCart(page, {
+      version: 2,
+      items: [{ slug: POLLEN_SLUG, name: POLLEN_NAME, quantity: 1 }],
+    });
+    await page.goto("/checkout");
+
+    await fillContact(page, "maria.ivanova@example.com");
+    await chooseCarrier(page);
+    await page
+      .getByRole("button", { name: "Поръчай с плащане при доставка" })
+      .click();
+
+    const officeRequired = page.getByText(FIELD_ERROR.officeCode);
     const cityField = page.getByLabel("Град", { exact: true });
+
+    await expect(officeRequired).toBeVisible();
     await expect(cityField).toHaveAttribute("aria-invalid", "true");
-    await expect(cityField).toHaveAccessibleDescription(
-      "Изберете офис на Еконт, до който да получите поръчката.",
-    );
+    await expect(cityField).toHaveAccessibleDescription(FIELD_ERROR.officeCode);
 
     await page.getByLabel(/Поръчката е за гр\. Попово/).check();
 
@@ -873,8 +979,7 @@ test.describe("placing an order", () => {
   test("a missing office is described on the office list or search still waiting for a choice", async ({
     page,
   }) => {
-    const officeRequired =
-      "Изберете офис на Еконт, до който да получите поръчката.";
+    const officeRequired = FIELD_ERROR.officeCode;
     const offices = page.getByRole("radiogroup", { name: "Офиси на Еконт" });
     const search = page.getByLabel("Офис — улица, квартал или име");
 
@@ -885,6 +990,7 @@ test.describe("placing an order", () => {
     await page.goto("/checkout");
     await fillContact(page, "maria.ivanova@example.com");
 
+    await chooseCarrier(page);
     await page.getByLabel("Град", { exact: true }).fill(OFFICE_CITY);
     await page.getByRole("option", { name: OFFICE_CITY, exact: true }).click();
     await page
@@ -978,6 +1084,9 @@ test.describe("placing an order", () => {
     await expect(emailField(page)).toBeEnabled();
     await expect(emailField(page)).toHaveValue("");
     await expect(page.getByLabel("Име и фамилия")).toHaveValue("");
-    await expect(page.getByLabel("Град", { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("radio", { name: "Еконт", exact: true }),
+    ).not.toBeChecked();
+    await expect(page.getByLabel("Град", { exact: true })).toHaveCount(0);
   });
 });

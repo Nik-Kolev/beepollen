@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { sortOffices, type EcontOfficeRecord } from "@/lib/econt";
+import { sortOffices, type OfficeRecord } from "@/lib/offices";
 
 const OFFICES_URL =
   "https://ee.econt.com/services/Nomenclatures/NomenclaturesService.getOffices.json";
@@ -55,7 +55,7 @@ export function businessHours(from: number, to: number): string {
     : `${opens} – ${closes}`;
 }
 
-function toOffice(raw: z.infer<typeof officeSchema>): EcontOfficeRecord {
+function toOffice(raw: z.infer<typeof officeSchema>): OfficeRecord {
   const { address } = raw;
   const { latitude, longitude } = address.location ?? {
     latitude: null,
@@ -80,7 +80,7 @@ function toOffice(raw: z.infer<typeof officeSchema>): EcontOfficeRecord {
   };
 }
 
-export function parseEcontOffices(payload: unknown): EcontOfficeRecord[] {
+export function parseEcontOffices(payload: unknown): OfficeRecord[] {
   const parsed = payloadSchema.safeParse(payload);
 
   if (!parsed.success) {
@@ -101,7 +101,7 @@ export const ECONT_TIMEOUT_MS = 60_000;
 export async function fetchEcontOffices(
   fetchImpl: typeof fetch = fetch,
   timeoutMs = ECONT_TIMEOUT_MS,
-): Promise<EcontOfficeRecord[]> {
+): Promise<OfficeRecord[]> {
   const response = await fetchImpl(OFFICES_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json", "User-Agent": USER_AGENT },

@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef } from "react";
 
 import "leaflet/dist/leaflet.css";
 
-import type { EcontOffice } from "@/lib/econt";
+import { officeTitle, type Office } from "@/lib/offices";
 
 const BULGARIA_CENTER: L.LatLngTuple = [42.75, 25.35];
 const BULGARIA_ZOOM = 7;
@@ -17,7 +17,7 @@ function themeColor(token: string): string {
     .trim();
 }
 
-function pointsOf(offices: EcontOffice[]): L.LatLngTuple[] {
+function pointsOf(offices: Office[]): L.LatLngTuple[] {
   return offices.flatMap((office) =>
     office.location
       ? [[office.location.lat, office.location.lng] as L.LatLngTuple]
@@ -44,14 +44,16 @@ function coreBounds(points: L.LatLngTuple[]): L.LatLngBounds {
 }
 
 type OfficeMapProps = {
-  offices: EcontOffice[];
-  visible: EcontOffice[];
+  offices: Office[];
+  carrierName: string;
+  visible: Office[];
   selectedCode: string | null;
   onSelect: (code: string) => void;
 };
 
 export default function OfficeMap({
   offices,
+  carrierName,
   visible,
   selectedCode,
   onSelect,
@@ -145,7 +147,7 @@ export default function OfficeMap({
 
       if (live) {
         const label = document.createElement("span");
-        label.textContent = office.label;
+        label.textContent = officeTitle(office);
         marker.bindTooltip(label);
         marker.bringToFront();
       } else {
@@ -185,7 +187,7 @@ export default function OfficeMap({
     <div
       ref={containerRef}
       role="application"
-      aria-label="Карта с офисите на Еконт"
+      aria-label={`Карта с офисите на ${carrierName}`}
       className="h-80 w-full overflow-hidden rounded-lg border border-line sm:h-96 lg:h-[30rem]"
     />
   );

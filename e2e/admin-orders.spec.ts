@@ -64,6 +64,7 @@ async function placeOrder(
   await page
     .getByRole("checkbox", { name: CONSENT_WORDING.TERMS, exact: true })
     .check();
+  await page.getByRole("radio", { name: "Еконт", exact: true }).check();
   await page.getByLabel("Град", { exact: true }).fill(SMALL_CITY);
   await page.getByRole("option", { name: SMALL_CITY, exact: true }).click();
   await page

@@ -11,6 +11,7 @@ import {
   ownerWithdrawalUnacknowledgedEmail,
   withdrawalReceivedEmail,
 } from "@/lib/email/templates";
+import { DeliveryMethod } from "@/lib/delivery";
 import { sendEmail, type Sent } from "@/lib/email/transport";
 import { parseOrderChanges } from "@/lib/order-change";
 import prisma from "@/lib/prisma";
@@ -49,6 +50,9 @@ async function loadOrder(reference: string) {
       },
       deliveryCents: true,
       totalCents: true,
+      deliveryMethod: true,
+      officeCarrier: true,
+      officeCity: true,
       officeName: true,
       officeStreet: true,
       sentAt: true,
@@ -64,11 +68,20 @@ async function loadOrder(reference: string) {
     contactPhone: order.contactPhone,
     email: order.customer.email,
     items: order.items,
+    deliveryMethod: order.deliveryMethod,
     deliveryCents: order.deliveryCents,
     totalCents: order.totalCents,
     office:
-      order.officeName && order.officeStreet
-        ? { name: order.officeName, street: order.officeStreet }
+      order.officeCarrier &&
+      order.officeCity &&
+      order.officeName &&
+      order.officeStreet
+        ? {
+            carrier: order.officeCarrier,
+            city: order.officeCity,
+            name: order.officeName,
+            street: order.officeStreet,
+          }
         : null,
   };
   return { order, data };
@@ -237,7 +250,7 @@ export function sendWithdrawalEmails(
       reference,
       withdrawnAt,
       sent: order.sentAt !== null,
-      local: data.office === null,
+      local: order.deliveryMethod === DeliveryMethod.LOCAL,
       contactPhone: data.contactPhone,
       email: data.email,
     };

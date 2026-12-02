@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 
 import { CheckoutForm } from "@/components/checkout-form";
 import { Container } from "@/components/container";
-import { listEcontOffices } from "@/lib/delivery-offices";
+import { listOffices } from "@/lib/delivery-offices";
+import { CHECKOUT_CARRIERS } from "@/lib/offices";
 import { orderingOpen } from "@/lib/ordering";
 import { listPublishedProductsForCart } from "@/lib/products";
 
@@ -14,10 +15,11 @@ export const metadata: Metadata = {
 };
 
 export default async function CheckoutPage() {
-  const [products, offices] = await Promise.all([
+  const [products, officeLists] = await Promise.all([
     listPublishedProductsForCart(),
-    listEcontOffices(),
+    Promise.all(CHECKOUT_CARRIERS.map((carrier) => listOffices(carrier))),
   ]);
+  const offices = officeLists.flat();
 
   return (
     <Container>

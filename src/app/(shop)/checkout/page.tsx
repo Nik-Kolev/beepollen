@@ -4,7 +4,6 @@ import { CheckoutForm } from "@/components/checkout-form";
 import { Container } from "@/components/container";
 import { listOffices } from "@/lib/delivery-offices";
 import { CHECKOUT_CARRIERS } from "@/lib/offices";
-import { orderingOpen } from "@/lib/ordering";
 import { listPublishedProductsForCart } from "@/lib/products";
 
 export const metadata: Metadata = {
@@ -26,11 +25,7 @@ export default async function CheckoutPage() {
       <div className="py-8 sm:py-12">
         <h1 className="text-2xl font-semibold sm:text-3xl">Поръчка</h1>
 
-        <CheckoutForm
-          products={products}
-          offices={offices}
-          orderingOpen={orderingOpen()}
-        />
+        <CheckoutForm products={products} offices={offices} />
       </div>
     </Container>
   );

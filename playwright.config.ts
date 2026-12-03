@@ -64,7 +64,6 @@ export default defineConfig({
       AUTH_SECRET: TEST_AUTH_SECRET,
       AUTH_TRUST_HOST: "true",
       ADMIN_EMAILS: TEST_ADMIN_EMAIL,
-      ORDERING_OPEN: "true",
       RESEND_API_KEY: "",
       OWNER_EMAIL: "",
       EMAIL_TOKEN_SECRET: TEST_EMAIL_TOKEN_SECRET,

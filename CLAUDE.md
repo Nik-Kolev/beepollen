@@ -1201,6 +1201,11 @@ CI and the Dockerfile's `deps` stage install with
 install script is not covered by `allowScripts`. Without the flag npm runs the
 unreviewed script anyway and only prints a notice, so the run stays green.
 
+`overrides` forces `effect` 3.22.6 under `@prisma/config`, which pins 3.20.0
+exactly and so carries a ReDoS advisory fixed only after 3.22.0. Prisma's
+CLI — generate, migrate, seed — is the only user. **Remove the override once a
+Prisma release depends on `effect` above 3.22.0.**
+
 Dependabot watches the `github-actions` ecosystem only. npm version updates stay
 off until the lint and test tooling is settled, so the bot cannot reopen a
 version decision that was postponed on purpose.

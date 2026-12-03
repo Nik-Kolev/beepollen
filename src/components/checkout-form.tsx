@@ -48,6 +48,7 @@ import {
 } from "@/lib/checkout-draft";
 import { CONSENT_WORDING } from "@/lib/consent";
 import {
+  DELIVERY_SENTENCE,
   deliveryText,
   DISPATCH_NOTE,
   LOCAL_DELIVERY_CITY,
@@ -265,11 +266,7 @@ function FilledCheckout({
     .filter((line) => !unavailable.has(line.slug));
   const itemsCents = purchasableTotal(sellable);
   const deliveryMethod = answers.localDelivery ? "LOCAL" : "OFFICE";
-  const delivery = deliveryText(deliveryMethod, 0);
-  const deliveryClass =
-    deliveryMethod === "LOCAL"
-      ? "font-semibold"
-      : "text-ink-soft text-right text-sm";
+  const deliverySentence = DELIVERY_SENTENCE[deliveryMethod];
   const blocked = blockedReason(lines);
   const localTotalCents = itemsCents;
   const totalStillApplies =
@@ -517,14 +514,12 @@ function FilledCheckout({
             })}
           </ul>
 
-          <p className="mt-4 flex items-baseline justify-between gap-4">
-            <span>Доставка</span>
-            <span className={deliveryClass}>{delivery}</span>
-          </p>
-
           <p className="mt-4 hidden items-center justify-between text-lg font-semibold lg:flex">
             <span>Общо</span>
             <span className="text-brand-deep">{totalText}</span>
+          </p>
+          <p className="text-ink-soft mt-1 hidden text-sm lg:block">
+            {deliverySentence}
           </p>
         </section>
 
@@ -759,10 +754,6 @@ function FilledCheckout({
                       </div>
                     </li>
                   ))}
-                  <li className="flex items-baseline justify-between gap-4">
-                    <span>Доставка</span>
-                    <span className={deliveryClass}>{delivery}</span>
-                  </li>
                 </ul>
               </div>
             )}
@@ -774,6 +765,9 @@ function FilledCheckout({
             >
               <span>Общо</span>
               <span className="text-brand-deep">{totalText}</span>
+            </p>
+            <p className="text-ink-soft mt-1 text-sm lg:hidden">
+              {deliverySentence}
             </p>
 
             <button

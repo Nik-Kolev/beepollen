@@ -595,7 +595,9 @@ price that can be read exactly without an account (decided 1 Dec 2026).
 cash-on-delivery fee or any other surcharge (decided 21 Nov 2026). The column
 stays because orders placed before carry a price; `deliveryText` in
 `src/lib/delivery.ts` shows that price when it is above zero and otherwise
-„Безплатна“ or the courier's tariff by method, everywhere delivery is shown.
+„Безплатна“ or the courier's tariff by method, everywhere delivery is shown
+but the checkout, which has no delivery row and says `DELIVERY_SENTENCE`
+under the total instead.
 
 A `Promotion` lowers one product's price, as a percentage or a fixed price, from
 `startsOn` to `endsOn` inclusive — calendar days in `Europe/Sofia`, stored as

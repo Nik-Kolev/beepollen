@@ -67,7 +67,7 @@ meant his own apiary (3 Dec 2026). It is never reworded unasked, and a
 sentence he has not explained stays as he wrote it.
 
 `LAUNCH_TODOS` in `src/lib/launch-todos.ts` lists every `TODO` still to be
-filled at launch — the publication date, the invented numbers — each item
+filled at launch — empty since the launch on 3 Dec 2026 — each item
 naming its files and the exact `TODO` text it stands for.
 `tests/launch-todos.test.ts` fails when a `TODO` under `src/` or in
 `prisma/seed.ts` is covered by no item, or when an item's text is gone from its
@@ -198,9 +198,9 @@ The admin's „Статистика“ reads GA4's Data API on the server, in
 `src/lib/ga4.ts`, through `GA_PROPERTY_ID` and `GA_SERVICE_ACCOUNT_KEY`; without
 them the page says GA is not connected, which is what the e2e suite sees, so the
 real read is covered only by the unit tests' fake `runReport`. Every range
-starts no earlier than `LAUNCH_DATE` in `src/lib/site.ts`: while it is `null`
-the numbers are labelled pre-launch test traffic, and **setting it at launch**
-hides that traffic without deleting anything in GA.
+starts no earlier than `LAUNCH_DATE` in `src/lib/site.ts`, the launch day,
+3 Dec 2026, which hides earlier test traffic without deleting anything in GA;
+while it was `null` the numbers were labelled pre-launch test traffic.
 `serverExternalPackages` keeps `@google-analytics/data` and
 `google-auth-library` out of the bundle: bundled, the client fails to encode
 every request ("toProto3JSON: don't know how to convert value"), which only a

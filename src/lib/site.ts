@@ -18,7 +18,7 @@ export const OPEN_GRAPH = {
   ],
 } satisfies Metadata["openGraph"];
 
-export const LAUNCH_DATE: string | null = null;
+export const LAUNCH_DATE: string | null = "2026-12-03";
 
 export const CONTACT_EMAIL = "beepollenbg@gmail.com";
 

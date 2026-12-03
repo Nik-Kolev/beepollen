@@ -913,7 +913,9 @@ Each step, an undo included, also writes an `OrderEvent` with the admin's
 email, inside the same transaction and only when the compare-and-set wrote, so
 a stale or doubled step leaves no trace; placing and withdrawing write one too.
 The events are the card's history, never its status, which still comes from
-the timestamps.
+the timestamps. An edit's or an unmatched withdrawal's `changes` read as one
+sentence each, through `editSentence` and `mismatchSentence` in
+`src/lib/order-change.ts`; the stored entries keep their from/to shape.
 Cancel, return and undo open a native `<dialog>` naming the order, the buyer and
 the status it will move to, with the cancel button focused; `undoTarget` is the
 single source for that destination, so the dialog and the server cannot disagree. A failed step does not refresh the page, so the card stays

@@ -30,7 +30,7 @@ import { FIELD_ERROR, UNKNOWN_OFFICE } from "@/lib/checkout-messages";
 import { DeliveryMethod, LOCAL_DELIVERY_CITY } from "@/lib/delivery";
 import { CARRIER_NAMES, type Office, officePlace } from "@/lib/offices";
 import {
-  changeText,
+  editSentence,
   ORDER_CHANGE_LABEL,
   type OrderChange,
 } from "@/lib/order-change";
@@ -74,6 +74,8 @@ const FAILURE_TEXT = {
 } as const;
 
 type Failure = keyof typeof FAILURE_TEXT;
+
+const FOCUSED_FAILURES = new Set<Failure>(["invalid", "unavailable"]);
 
 const TEXT_FIELDS = ["name", "phone", "email"] as const;
 
@@ -159,6 +161,7 @@ export function OrderEditForm({
   const focusInvalid = useRef(false);
   const reloaded = useRef(false);
   const focusRow = useRef<number | null>(null);
+  const statusRef = useRef<HTMLSpanElement>(null);
   const router = useRouter();
   const id = useId();
   const closedOfficeNoteId = `${id}-closed-office`;
@@ -172,6 +175,12 @@ export function OrderEditForm({
       openRef.current?.focus();
     }
   }, [editing]);
+
+  useEffect(() => {
+    if (failure && !FOCUSED_FAILURES.has(failure)) {
+      statusRef.current?.scrollIntoView({ block: "center" });
+    }
+  }, [failure]);
 
   useEffect(() => {
     if (!focusInvalid.current) return;
@@ -422,12 +431,27 @@ export function OrderEditForm({
   }
 
   const status = (
-    <span role="status" className="text-error text-sm font-medium">
+    <span
+      ref={statusRef}
+      role="status"
+      className="text-error text-sm font-medium"
+    >
       {failure ? FAILURE_TEXT[failure] : ""}
     </span>
   );
 
   const outdated = failure === "stale" || failure === "refused";
+
+  const actions = (
+    <div className="flex flex-col-reverse gap-2 sm:flex-row">
+      <button type="button" onClick={stopEditing} className={SECONDARY_BUTTON}>
+        Откажи промените
+      </button>
+      <button type="submit" aria-disabled={pending} className={PRIMARY_BUTTON}>
+        {pending ? "Записва се…" : "Запази промените"}
+      </button>
+    </div>
+  );
 
   if (!editing) {
     return (
@@ -451,6 +475,8 @@ export function OrderEditForm({
       aria-label={`Редакция на ${reference}`}
       className="border-line mt-3 flex flex-col gap-4 border-t pt-4"
     >
+      {actions}
+
       {TEXT_FIELDS.map((field) => (
         <div key={field}>
           <label htmlFor={`${id}-${field}`} className={LABEL}>
@@ -490,26 +516,34 @@ export function OrderEditForm({
                   <label htmlFor={`${id}-item-${item.key}`} className={LABEL}>
                     Продукт {index + 1}
                   </label>
-                  <select
-                    id={`${id}-item-${item.key}`}
-                    value={item.slug}
-                    onChange={(event) =>
-                      setItem(item.key, { slug: event.target.value })
-                    }
-                    {...(invalid.has(`product-${item.key}`)
-                      ? {
-                          "aria-invalid": true,
-                          "aria-describedby": `${id}-unavailable-error`,
-                          className: FIELD_INVALID,
-                        }
-                      : { className: FIELD })}
-                  >
-                    {productChoices(item.slug).map((product) => (
-                      <option key={product.slug} value={product.slug}>
-                        {product.name}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="relative">
+                    <select
+                      id={`${id}-item-${item.key}`}
+                      value={item.slug}
+                      onChange={(event) =>
+                        setItem(item.key, { slug: event.target.value })
+                      }
+                      {...(invalid.has(`product-${item.key}`)
+                        ? {
+                            "aria-invalid": true,
+                            "aria-describedby": `${id}-unavailable-error`,
+                            className: `${FIELD_INVALID} appearance-none pr-12`,
+                          }
+                        : { className: `${FIELD} appearance-none pr-12` })}
+                    >
+                      {productChoices(item.slug).map((product) => (
+                        <option key={product.slug} value={product.slug}>
+                          {product.name}
+                        </option>
+                      ))}
+                    </select>
+                    <span
+                      aria-hidden="true"
+                      className="text-ink-soft pointer-events-none absolute right-4 bottom-0 flex h-12 items-center text-lg"
+                    >
+                      ▾
+                    </span>
+                  </div>
                 </div>
                 <div className="sm:w-28">
                   <label
@@ -672,22 +706,7 @@ export function OrderEditForm({
         </button>
       )}
 
-      <div className="flex flex-col-reverse gap-2 sm:flex-row">
-        <button
-          type="button"
-          onClick={stopEditing}
-          className={SECONDARY_BUTTON}
-        >
-          Затвори
-        </button>
-        <button
-          type="submit"
-          aria-disabled={pending}
-          className={PRIMARY_BUTTON}
-        >
-          {pending ? "Записва се…" : "Запази"}
-        </button>
-      </div>
+      {actions}
 
       <dialog
         ref={dialogRef}
@@ -704,13 +723,8 @@ export function OrderEditForm({
         </p>
         <ul role="list" className="mt-2 flex flex-col gap-2 text-sm">
           {changes?.map((change, index) => (
-            <li key={index}>
-              <span className="font-semibold">
-                {ORDER_CHANGE_LABEL[change.field]}
-              </span>
-              <span className="block wrap-anywhere">
-                {changeText(change.from)} → {changeText(change.to)}
-              </span>
+            <li key={index} className="wrap-anywhere">
+              {editSentence(change)}
             </li>
           ))}
         </ul>

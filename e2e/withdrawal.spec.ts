@@ -147,7 +147,9 @@ test("a withdrawal is refused for a mismatched email, then confirmed, repeated w
       .filter({ has: page.getByRole("heading", { name: "История" }) })
       .getByRole("listitem")
       .filter({ hasText: "Неприет отказ" }),
-  ).toContainText(`Имейл: ${email} → someone-else@example.com`);
+  ).toContainText(
+    `Имейл в поръчката: ${email}; въведено: someone-else@example.com.`,
+  );
 
   const kept = placeEcontOrder(
     `withdraw-kept-${randomUUID()}@example.com`,

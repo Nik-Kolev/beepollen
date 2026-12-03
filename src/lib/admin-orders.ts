@@ -367,8 +367,7 @@ export const ORDER_EVENT_LABEL: Record<OrderEventKind, string> = {
   COLLECT: "Прибрана",
   UNDO: "Стъпката е отменена",
   WITHDRAWN: "Заявен отказ от купувача",
-  WITHDRAWAL_UNMATCHED:
-    "Неприет отказ — телефонът или имейлът не съвпаднаха (поръчка → въведено)",
+  WITHDRAWAL_UNMATCHED: "Неприет отказ — телефонът или имейлът не съвпаднаха",
   EDIT: "Данните са редактирани",
 };
 

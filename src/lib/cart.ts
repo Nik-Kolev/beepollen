@@ -1,4 +1,4 @@
-import { z } from "@/lib/zod";
+import * as z from "@/lib/zod-mini";
 
 import type { CartProduct } from "@/lib/products";
 
@@ -17,12 +17,12 @@ const cartSchema = z.object({
   items: z
     .array(
       z.object({
-        slug: z.string().min(1),
-        name: z.string().min(1).max(MAX_NAME_LENGTH),
-        quantity: z.number().int().min(1).max(MAX_LINE_QUANTITY),
+        slug: z.string().check(z.minLength(1)),
+        name: z.string().check(z.minLength(1), z.maxLength(MAX_NAME_LENGTH)),
+        quantity: z.int().check(z.minimum(1), z.maximum(MAX_LINE_QUANTITY)),
       }),
     )
-    .max(MAX_LINES),
+    .check(z.maxLength(MAX_LINES)),
 });
 
 export type Cart = z.infer<typeof cartSchema>;

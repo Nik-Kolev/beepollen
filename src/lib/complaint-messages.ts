@@ -16,6 +16,11 @@ export function complaintAcceptedBy(channel: ComplaintChannel) {
   return `${SELLER.name}, ${CHANNEL_LABEL[channel]}`;
 }
 
+export const OFFERED_REMEDIES = [
+  "REPLACE",
+  "REFUND",
+] as const satisfies readonly ComplaintRemedy[];
+
 export const REMEDY_LABEL: Record<ComplaintRemedy, string> = {
   REPLACE: "Замяна със същата стока",
   PRICE_REDUCTION: "Намаляване на цената",

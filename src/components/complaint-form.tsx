@@ -19,12 +19,12 @@ import {
   INPUT_ERROR_TEXT,
   LABEL,
 } from "@/components/form-styles";
-import { ComplaintRemedy } from "@/generated/prisma/enums";
 import {
   complaintAcceptedBy,
   COMPLAINT_FIELD_ERROR,
   complaintNumber,
   complaintSummaryError,
+  OFFERED_REMEDIES,
   REMEDY_LABEL,
 } from "@/lib/complaint-messages";
 import type { PublicComplaintResult } from "@/lib/complaints";
@@ -374,7 +374,7 @@ export function ComplaintForm({
           {choices(
             "remedy",
             "Как искате да бъде решена",
-            Object.values(ComplaintRemedy).map((remedy) => ({
+            OFFERED_REMEDIES.map((remedy) => ({
               value: remedy,
               label: REMEDY_LABEL[remedy],
             })),

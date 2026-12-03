@@ -136,6 +136,19 @@ test("invalid fields are named and nothing is written", async () => {
   assert.equal(await complaintsFrom(input.email as string), 0);
 });
 
+test("a price reduction is no longer offered, so asking for one is refused as an invalid field", async () => {
+  const input = validComplaint({ remedy: "PRICE_REDUCTION" });
+
+  const result = await fileComplaint(input, null);
+
+  assert.deepEqual(result, {
+    ok: false,
+    code: "VALIDATION_ERROR",
+    fields: ["remedy"],
+  });
+  assert.equal(await complaintsFrom(input.email as string), 0);
+});
+
 test("a product the catalogue does not hold is refused as an invalid field", async () => {
   const input = validComplaint({ product: "med-akatsiev-1kg" });
 

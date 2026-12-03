@@ -1,7 +1,8 @@
 import { z } from "zod";
 
 import type { ComplaintChannel } from "@/generated/prisma/enums";
-import { ComplaintRemedy } from "@/generated/prisma/enums";
+import type { ComplaintRemedy } from "@/generated/prisma/enums";
+import { OFFERED_REMEDIES } from "@/lib/complaint-messages";
 import {
   contactEmailSchema,
   contactNameSchema,
@@ -34,7 +35,7 @@ export const complaintFields = {
   phone: contactPhoneSchema,
   address: z.string().trim().min(5).max(200),
   description: z.string().trim().min(10).max(2000),
-  remedy: z.enum(ComplaintRemedy),
+  remedy: z.enum(OFFERED_REMEDIES),
 };
 
 export const complaintInputSchema = z.object({

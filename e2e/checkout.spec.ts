@@ -3,7 +3,11 @@ import { randomInt, randomUUID } from "node:crypto";
 import { expect, type Page, test } from "@playwright/test";
 
 import { CHECKOUT_SCROLL_KEY } from "@/lib/checkout-draft";
-import { CARRIER_ERROR, FIELD_ERROR } from "@/lib/checkout-messages";
+import {
+  CARRIER_ERROR,
+  CITY_ERROR,
+  FIELD_ERROR,
+} from "@/lib/checkout-messages";
 import { CONSENT_WORDING } from "@/lib/consent";
 import { COURIER_DELIVERY, DISPATCH_NOTE } from "@/lib/delivery";
 
@@ -949,7 +953,7 @@ test.describe("placing an order", () => {
     await expect(page.getByLabel("Град", { exact: true })).toBeVisible();
   });
 
-  test("an order with a carrier but no office is refused on the city field", async ({
+  test("an order with a carrier but no city is refused on the city field, asking for a city first", async ({
     page,
   }) => {
     await seedCart(page, {
@@ -964,16 +968,16 @@ test.describe("placing an order", () => {
       .getByRole("button", { name: "Поръчай с плащане при доставка" })
       .click();
 
-    const officeRequired = page.getByText(FIELD_ERROR.officeCode);
+    const cityRequired = page.getByText(CITY_ERROR);
     const cityField = page.getByLabel("Град", { exact: true });
 
-    await expect(officeRequired).toBeVisible();
+    await expect(cityRequired).toBeVisible();
     await expect(cityField).toHaveAttribute("aria-invalid", "true");
-    await expect(cityField).toHaveAccessibleDescription(FIELD_ERROR.officeCode);
+    await expect(cityField).toHaveAccessibleDescription(CITY_ERROR);
 
     await page.getByLabel(/Поръчката е за гр\. Попово/).check();
 
-    await expect(officeRequired).toHaveCount(0);
+    await expect(cityRequired).toHaveCount(0);
   });
 
   test("a missing office is described on the office list or search still waiting for a choice", async ({

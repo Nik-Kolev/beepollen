@@ -472,6 +472,48 @@ test("a city can be chosen with the arrow keys and Enter", async ({ page }) => {
   ).toBeVisible();
 });
 
+test("a city typed out in full is chosen when focus leaves the field, and focus stays where it went", async ({
+  page,
+}) => {
+  await openPicker(page);
+
+  await cityInput(page).fill(LARGE_CITY.toLowerCase());
+  const name = page.getByLabel("Име и фамилия");
+  await name.click();
+
+  await expect(
+    page.getByRole("button", { name: `Промени града ${LARGE_CITY}` }),
+  ).toBeVisible();
+  await expect(officeSearchInput(page)).toBeVisible();
+  await expect(name).toBeFocused();
+});
+
+test("the city list draws over the sections below it rather than being cut off", async ({
+  page,
+}) => {
+  await openPicker(page);
+  await cityInput(page).evaluate((input) => {
+    input.scrollIntoView({ block: "start" });
+    window.scrollBy(0, -120);
+  });
+
+  await cityInput(page).fill("а");
+  const list = page.getByRole("listbox");
+  await expect(list).toBeVisible();
+  await expect
+    .poll(() =>
+      list.evaluate((element) => {
+        const box = element.getBoundingClientRect();
+        const hit = document.elementFromPoint(
+          box.left + box.width / 2,
+          box.bottom - 4,
+        );
+        return element.contains(hit);
+      }),
+    )
+    .toBe(true);
+});
+
 test("the city the arrow keys reach is scrolled into the list's view", async ({
   page,
 }) => {

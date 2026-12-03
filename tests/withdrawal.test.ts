@@ -55,7 +55,13 @@ function withdrawnAt(reference: string) {
     .then((order) => order.withdrawnAt);
 }
 
-test("a matching reference, phone and email records the withdrawal time on the order", async () => {
+function cancelledAt(reference: string) {
+  return prisma.order
+    .findUniqueOrThrow({ where: { reference }, select: { cancelledAt: true } })
+    .then((order) => order.cancelledAt);
+}
+
+test("a matching reference, phone and email records the withdrawal time on the order, and closes it while unsent", async () => {
   const input = await placedOrder();
   const now = new Date("2026-10-18T09:30:00Z");
 
@@ -69,9 +75,10 @@ test("a matching reference, phone and email records the withdrawal time on the o
     sent: false,
   });
   assert.deepEqual(await withdrawnAt(input.reference), now);
+  assert.deepEqual(await cancelledAt(input.reference), now);
 });
 
-test("a withdrawal from an order already sent says so, so the buyer is told about the return", async () => {
+test("a withdrawal from an order already sent says so, and leaves the order open for its return", async () => {
   const input = await placedOrder();
   await prisma.order.update({
     where: { reference: input.reference },
@@ -81,6 +88,25 @@ test("a withdrawal from an order already sent says so, so the buyer is told abou
   const result = await withdrawFromOrder(input, null);
 
   assert.equal(result.ok && result.sent, true);
+  assert.equal(await cancelledAt(input.reference), null);
+});
+
+test("a withdrawal on an order the owner already cancelled keeps the owner's cancellation time", async () => {
+  const input = await placedOrder();
+  const cancelled = new Date("2026-10-17T10:00:00Z");
+  await prisma.order.update({
+    where: { reference: input.reference },
+    data: { cancelledAt: cancelled },
+  });
+
+  const result = await withdrawFromOrder(
+    input,
+    null,
+    new Date("2026-10-18T09:30:00Z"),
+  );
+
+  assert.equal(result.ok, true);
+  assert.deepEqual(await cancelledAt(input.reference), cancelled);
 });
 
 test("the name the buyer typed on the form is kept on the order", async () => {
@@ -109,6 +135,7 @@ test("an order sent between the withdrawal's read and its write is reported as s
   try {
     const result = await withdrawFromOrder(input, null);
     assert.equal(result.ok && result.sent, true);
+    assert.equal(await cancelledAt(input.reference), null);
   } finally {
     prisma.$transaction = transaction;
   }

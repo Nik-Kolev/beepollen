@@ -326,6 +326,21 @@ test("an order the buyer withdrew is not sent or handed over until the owner con
   }
 });
 
+test("a dispatch from a card still showing new is refused as withdrawn once the buyer's withdrawal has closed the order", async () => {
+  const { reference } = await place();
+  const now = new Date("2026-10-18T09:30:00Z");
+  await prisma.order.update({
+    where: { reference },
+    data: { withdrawnAt: now, cancelledAt: now },
+  });
+
+  assert.deepEqual(await applyOrderStep(reference, "send", "new"), {
+    ok: false,
+    reason: "withdrawn",
+  });
+  assert.equal((await read(reference)).sentAt, null);
+});
+
 test("a withdrawal landing between the step's read and its write refuses the step as stale", async () => {
   const { reference } = await place();
   const transaction = prisma.$transaction;

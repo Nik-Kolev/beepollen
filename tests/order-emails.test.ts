@@ -289,12 +289,13 @@ test("a Popovo order withdrawn after the hand-over is acknowledged with a call, 
   assert.ok(!sent[0].message.text.includes("Еконт"));
 });
 
-test("cancelling an order the buyer withdrew says so", async () => {
+test("cancelling a reopened order the buyer withdrew says so", async () => {
   const { reference, input } = await place();
   await withdrawFromOrder(
     { reference, name: "Иван Иванов", phone: input.phone, email: input.email },
     null,
   );
+  await step(reference, "undo", "cancelled");
   const eventId = await step(reference, "cancel", "new");
   const { sent, send } = recorder();
 

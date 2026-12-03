@@ -173,7 +173,7 @@ test("a withdrawal is refused for a mismatched email, then confirmed, repeated w
   ).toBe(0);
 });
 
-test("a withdrawal that lands while the admin is open stops the hand-over until the owner confirms it", async ({
+test("a withdrawal that lands while the admin is open closes the order, and only an undo lets the owner hand it over after confirming", async ({
   page,
   context,
   isMobile,
@@ -220,8 +220,16 @@ test("a withdrawal that lands while the admin is open stops the hand-over until 
     card.getByRole("group", { name: "Стъпки на поръчката" }),
   ).toBeFocused();
   await expect(card.getByText(/^Заявен отказ · /)).toBeVisible();
+  await expect(
+    card.getByText("Отказана от купувача", { exact: true }),
+  ).toBeVisible();
+  await expect(handOver).toHaveCount(0);
 
   const dialog = page.getByRole("dialog", { name: "Сигурни ли сте?" });
+  await card.getByRole("button", { name: "Върни назад" }).click();
+  await dialog.getByRole("button", { name: "Да, върни" }).click();
+  await expect(card.getByText("Нова", { exact: true })).toBeVisible();
+
   await handOver.click();
   await expect(dialog).toContainText(`Купувачът заяви отказ от ${reference}`);
   const posts: string[] = [];
@@ -278,5 +286,9 @@ test("a withdrawal that lands while the send dialog is open stops the parcel", a
   await expect(card.getByRole("status")).toHaveText(
     "Купувачът току-що заяви отказ. Обновете, преди да изпратите.",
   );
-  await expect(card.getByText("Нова", { exact: true })).toBeVisible();
+  await card.getByRole("button", { name: "Обнови" }).click();
+  await expect(
+    card.getByText("Отказана от купувача", { exact: true }),
+  ).toBeVisible();
+  await expect(card.getByRole("button", { name: "Изпратена" })).toHaveCount(0);
 });

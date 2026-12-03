@@ -76,10 +76,6 @@ async function settledCustomer() {
     null,
   );
   assert.equal(withdrawn.ok, true);
-  assert.deepEqual(
-    await applyOrderStep(first.order.reference, "cancel", "new"),
-    { ok: true },
-  );
 
   await editEvent(second.order.id);
   assert.deepEqual(

@@ -207,10 +207,10 @@ export async function recordOrderStep(
     },
   });
   if (!order) return refuse("refused");
-  if (orderStatus(order) !== expected) return refuse("stale");
   if (order.withdrawnAt && DISPATCH_STEPS.includes(step) && !confirmed) {
     return refuse("withdrawn");
   }
+  if (orderStatus(order) !== expected) return refuse("stale");
 
   const data = stepData(order, step, now);
   if (!data) return refuse("refused");

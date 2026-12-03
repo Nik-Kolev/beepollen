@@ -154,6 +154,10 @@ export async function withdrawFromOrder(
     });
     if (count !== 1) return null;
 
+    await tx.order.updateMany({
+      where: { reference: order.reference, sentAt: null, cancelledAt: null },
+      data: { cancelledAt: now },
+    });
     await tx.orderEvent.create({
       data: { orderId: order.id, kind: "WITHDRAWN", createdAt: now },
     });

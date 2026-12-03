@@ -498,6 +498,17 @@ compact list since a restock names one or two products. The owner's
 text is escaped and split into paragraphs on blank lines, and a product photo is
 the product's first image loaded from `SITE_URL`, like the emblem.
 
+## Error reporting
+
+`@sentry/nextjs` runs on the server only, and only while `SENTRY_DSN` is set,
+so dev and the tests send nothing. It captures every `console.error` with its
+arguments, so a new one that logs personal data goes into `/privacy` in the
+same change. Auth.js's logger drops the errors any visitor can cause — an
+unknown action or provider, a forged session cookie — since each would spend
+the free plan's quota; a new such type joins `VISITOR_AUTH_ERRORS`. Source maps
+are not uploaded, so a stack in Sentry points at minified chunks and the real
+line is read in the container's log.
+
 ## Orders
 
 `placeOrder` in `src/lib/orders.ts` is the trust boundary. Only a slug and a
@@ -955,7 +966,10 @@ support standalone output and warns at startup.
 
 The standalone `server.js` does **not** serve `public/` or `.next/static`. The
 Dockerfile copies both in explicitly — drop either and the site still returns
-200, with no styling.
+200, with no styling. Standalone output also drops most server source maps, so
+the runner copies `.next/server` whole over it: with `serverSourceMaps` and
+`NODE_OPTIONS=--enable-source-maps`, that is what puts the real file and line
+in the container's log.
 
 `compose.prod.yaml` starts the `runner` image only after a one-off `migrate`
 service, built from `builder` because the standalone output has no Prisma CLI,

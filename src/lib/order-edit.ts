@@ -6,7 +6,7 @@ import { collapseDuplicates, MAX_LINE_QUANTITY, MAX_LINES } from "@/lib/cart";
 import { DeliveryMethod, LOCAL_DELIVERY_CITY } from "@/lib/delivery";
 import { findOffice } from "@/lib/delivery-offices";
 import { officePlace } from "@/lib/offices";
-import type { OrderChange } from "@/lib/order-change";
+import { lineText, NO_LINE, type OrderChange } from "@/lib/order-change";
 import {
   contactEmailSchema,
   contactNameSchema,
@@ -78,12 +78,6 @@ function sameLines(a: Line[], b: Line[]) {
     b.every((line) => quantities.get(line.slug) === line.quantity)
   );
 }
-
-function lineText(line: { name: string; quantity: number }) {
-  return `${line.name} × ${line.quantity}`;
-}
-
-const NO_LINE = "—";
 
 type OfficeSnapshot = {
   officeCarrier: "ECONT" | "SPEEDY" | null;

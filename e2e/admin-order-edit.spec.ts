@@ -21,6 +21,8 @@ import {
   renameOrderContact,
 } from "./e2e-db";
 
+const PHONE_CHANGED = "Телефонът е сменен от +359888123456 на +359899111222.";
+
 async function expectNoAxeViolations(page: Page) {
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
@@ -58,13 +60,11 @@ test("a corrected phone is confirmed from → to, saved, and listed in the histo
   await expectNoAxeViolations(page);
 
   await form.getByLabel("Телефон", { exact: true }).fill("0899 111 222");
-  await form.getByRole("button", { name: "Запази" }).click();
+  await form.getByRole("button", { name: "Запази промените" }).first().click();
 
   const dialog = page.getByRole("dialog", { name: "Сигурни ли сте?" });
   await expect(dialog.getByRole("button", { name: "Отказ" })).toBeFocused();
-  await expect(dialog.getByRole("listitem")).toHaveText([
-    "Телефон+359888123456 → +359899111222",
-  ]);
+  await expect(dialog.getByRole("listitem")).toHaveText([PHONE_CHANGED]);
   await expectNoAxeViolations(page);
   const email = dialog.getByRole("checkbox", {
     name: "Изпрати обновен имейл на купувача",
@@ -78,15 +78,16 @@ test("a corrected phone is confirmed from → to, saved, and listed in the histo
   await expect(
     card.getByRole("link", { name: "+359899111222", exact: true }),
   ).toBeVisible();
-  await expect(
-    card.getByText("Телефон: +359888123456 → +359899111222"),
-  ).toBeVisible();
+  await expect(card.getByText(PHONE_CHANGED, { exact: true })).toBeVisible();
 
   const second = await openEdit(page, reference);
   await second.form
     .getByLabel("Име", { exact: true })
     .fill("Отказ Тестов-Петров");
-  await second.form.getByRole("button", { name: "Запази" }).click();
+  await second.form
+    .getByRole("button", { name: "Запази промените" })
+    .first()
+    .click();
   await dialog.getByRole("button", { name: "Да, запази" }).click();
 
   await expect
@@ -122,11 +123,9 @@ test("an unsent order whose office Econt no longer lists says so on its card and
   await expectNoAxeViolations(page);
 
   await form.getByLabel("Телефон", { exact: true }).fill("0899 111 222");
-  await form.getByRole("button", { name: "Запази" }).click();
+  await form.getByRole("button", { name: "Запази промените" }).first().click();
   const dialog = page.getByRole("dialog", { name: "Сигурни ли сте?" });
-  await expect(dialog.getByRole("listitem")).toHaveText([
-    "Телефон+359888123456 → +359899111222",
-  ]);
+  await expect(dialog.getByRole("listitem")).toHaveText([PHONE_CHANGED]);
   await dialog.getByRole("button", { name: "Да, запази" }).click();
 
   await expect(card.getByRole("button", { name: "Редакция" })).toBeFocused();
@@ -170,7 +169,7 @@ test("an order whose whole city is gone starts its office choice from the city, 
     .filter({ hasText: SMALL_CITY_OFFICE_A.street })
     .click();
   await expect(note).toHaveCount(0);
-  await form.getByRole("button", { name: "Запази" }).click();
+  await form.getByRole("button", { name: "Запази промените" }).first().click();
   await page
     .getByRole("dialog", { name: "Сигурни ли сте?" })
     .getByRole("button", { name: "Да, запази" })
@@ -206,11 +205,11 @@ test("an Econt order is moved to a Speedy office: the switch clears the office a
     .locator("label")
     .filter({ hasText: SPEEDY_OFFICE_B.street })
     .click();
-  await form.getByRole("button", { name: "Запази" }).click();
+  await form.getByRole("button", { name: "Запази промените" }).first().click();
 
   const dialog = page.getByRole("dialog", { name: "Сигурни ли сте?" });
   await expect(dialog.getByRole("listitem")).toHaveText([
-    `Доставка${SMALL_CITY}, офис ${SMALL_CITY}, ${SMALL_CITY_OFFICE_A.street} → ${SPEEDY_CITY}, офис Гарата, ${SPEEDY_OFFICE_B.street}`,
+    `Доставката е сменена от ${SMALL_CITY}, офис ${SMALL_CITY}, ${SMALL_CITY_OFFICE_A.street} на ${SPEEDY_CITY}, офис Гарата, ${SPEEDY_OFFICE_B.street}.`,
   ]);
   await dialog.getByRole("button", { name: "Да, запази" }).click();
 
@@ -242,7 +241,7 @@ test("a Попово order moved to a courier must name the courier before its o
   await expect(econt).not.toBeChecked();
   await expect(form.getByLabel("Град", { exact: true })).toHaveCount(0);
 
-  await form.getByRole("button", { name: "Запази" }).click();
+  await form.getByRole("button", { name: "Запази промените" }).first().click();
 
   await expect(econt).toHaveAttribute("aria-invalid", "true");
   await expect(econt).toHaveAccessibleDescription(CARRIER_ERROR);
@@ -279,10 +278,10 @@ test("switching a closed-office order to another courier and back brings its off
   ).toBeVisible();
 
   await form.getByLabel("Телефон", { exact: true }).fill("0899 111 222");
-  await form.getByRole("button", { name: "Запази" }).click();
+  await form.getByRole("button", { name: "Запази промените" }).first().click();
   await expect(
     page.getByRole("dialog", { name: "Сигурни ли сте?" }).getByRole("listitem"),
-  ).toHaveText(["Телефон+359888123456 → +359899111222"]);
+  ).toHaveText([PHONE_CHANGED]);
 });
 
 test("a refused value is announced, focused and described by its error", async ({
@@ -296,7 +295,7 @@ test("a refused value is announced, focused and described by its error", async (
   const phone = form.getByLabel("Телефон", { exact: true });
 
   await phone.fill("12345");
-  await form.getByRole("button", { name: "Запази" }).click();
+  await form.getByRole("button", { name: "Запази промените" }).first().click();
 
   await expect(form.getByRole("status")).toHaveText(
     "Поправете отбелязаните полета.",
@@ -336,7 +335,7 @@ test("an order changed on another screen is refused as stale, and Обнови b
   await expect(card.getByText("Мария Иванова").first()).toBeVisible();
 
   await form.getByLabel("Телефон", { exact: true }).fill("0899111222");
-  await form.getByRole("button", { name: "Запази" }).click();
+  await form.getByRole("button", { name: "Запази промените" }).first().click();
 
   await expect(form.getByRole("status")).toHaveText(
     "Поръчката вече е променена от друг екран.",
@@ -362,13 +361,13 @@ test("switching to Попово changes only the delivery, not the price or tota
   await popovo.check();
   await popovo.uncheck();
   await expect(form.getByText("Избран офис")).toBeVisible();
-  await form.getByRole("button", { name: "Запази" }).click();
+  await form.getByRole("button", { name: "Запази промените" }).first().click();
   await expect(form.getByText("Няма промени за запазване.")).toBeVisible();
 
   await popovo.check();
-  await form.getByRole("button", { name: "Запази" }).click();
+  await form.getByRole("button", { name: "Запази промените" }).first().click();
   const dialog = page.getByRole("dialog", { name: "Сигурни ли сте?" });
-  await expect(dialog.getByText(/→ Попово — на ръка/)).toBeVisible();
+  await expect(dialog.getByText(/ на Попово — на ръка\.$/)).toBeVisible();
   await expect(dialog.getByRole("listitem")).toHaveCount(1);
   await dialog.getByRole("button", { name: "Да, запази" }).click();
 
@@ -418,23 +417,25 @@ test("a raised quantity and an added product are confirmed line by line and save
     form.getByRole("button", { name: "Добави продукт" }),
   ).toHaveCount(0);
   await expectNoAxeViolations(page);
-  await form.getByRole("button", { name: "Запази" }).click();
+  await form.getByRole("button", { name: "Запази промените" }).first().click();
 
   const dialog = page.getByRole("dialog", { name: "Сигурни ли сте?" });
   await expect(dialog.getByRole("listitem")).toHaveText([
-    "ПродуктПчелен прашец 500 г × 1 → Пчелен прашец 500 г × 2",
-    "Продукт— → Пчелен прашец 1 кг × 1",
-    /^Общо/,
+    "Пчелен прашец 500 г: количеството е сменено от 1 на 2 бр.",
+    "Добавен продукт: Пчелен прашец 1 кг, 1 бр.",
+    /^Общата сума е сменена от /,
   ]);
   await dialog.getByRole("button", { name: "Да, запази" }).click();
 
   await expect(card.getByRole("button", { name: "Редакция" })).toBeFocused();
   await card.getByText("Детайли").click();
   await expect(
-    card.getByText("Продукт: — → Пчелен прашец 1 кг × 1"),
+    card.getByText("Добавен продукт: Пчелен прашец 1 кг, 1 бр.", {
+      exact: true,
+    }),
   ).toBeVisible();
   await expect(
-    card.getByText("Пчелен прашец 1 кг 1 × 45,90 €", { exact: true }),
+    card.getByText("Пчелен прашец 1 кг 1 бр. × 45,90 €", { exact: true }),
   ).toBeVisible();
 });
 
@@ -468,7 +469,7 @@ test("a quantity outside 1–99 is refused and described by its error", async ({
   const quantity = form.getByLabel("Брой за продукт 1");
 
   await quantity.fill("100");
-  await form.getByRole("button", { name: "Запази" }).click();
+  await form.getByRole("button", { name: "Запази промените" }).first().click();
 
   await expect(form.getByRole("status")).toHaveText(
     "Поправете отбелязаните полета.",
@@ -493,7 +494,7 @@ test("only the row with a wrong quantity is marked, and editing another row leav
   const second = form.getByLabel("Брой за продукт 2");
 
   await second.fill("100");
-  await form.getByRole("button", { name: "Запази" }).click();
+  await form.getByRole("button", { name: "Запази промените" }).first().click();
 
   await expect(second).toHaveAttribute("aria-invalid", "true");
   await expect(second).toBeFocused();

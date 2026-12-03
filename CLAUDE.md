@@ -333,9 +333,12 @@ cover them, and nonces would render every page on request and lose the
 prerendering. A new external host — a script, an image, a fetch — is added to
 the policy in the same change, or the browser blocks it;
 `e2e/security-headers.spec.ts` walks the pages and fails on any violation. The
-browser's Zod modules import `z` from `src/lib/zod.ts`, which sets `jitless`:
-otherwise Zod probes `new Function` on its first parse, and the policy reports
-that as a blocked `eval`.
+browser's Zod modules — `cart.ts` and `checkout-draft.ts` — import `z` from
+`src/lib/zod-mini.ts`, and the server's from `src/lib/zod.ts`; both set
+`jitless`: otherwise Zod probes `new Function` on its first parse, and the
+policy reports that as a blocked `eval`. The browser's are `zod/mini` because
+the header's cart reads the cart on every page, and full Zod added 89 kB gzip
+to each; a module the browser loads never imports `src/lib/zod.ts`.
 
 `SITE_URL` in `src/lib/site.ts` is `https://beepollen.bg`, the production
 host, and `metadataBase` resolves every canonical and Open Graph URL against it.

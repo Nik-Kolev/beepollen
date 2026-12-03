@@ -9,6 +9,7 @@ import {
   useState,
   useSyncExternalStore,
   type ChangeEvent,
+  type ReactNode,
 } from "react";
 
 import { submitComplaint } from "@/app/(shop)/complaint/actions";
@@ -42,7 +43,7 @@ const TEXT_FIELDS = [
     type: "text",
     autoComplete: "off",
     required: false,
-    hint: "Започва с BP и е в потвърждението на поръчката.",
+    hint: "Започва с BP. Ще го намерите в имейла „Поръчка … е приета“.",
   },
   {
     name: "name",
@@ -168,8 +169,10 @@ function ComplaintReceived({
 
 export function ComplaintForm({
   goods,
+  intro,
 }: {
   goods: { slug: string; name: string }[];
+  intro: ReactNode;
 }) {
   const [answers, setAnswers] = useState(EMPTY_ANSWERS);
   const [corrected, setCorrected] = useState(NOTHING_CORRECTED);
@@ -279,132 +282,135 @@ export function ComplaintForm({
   }
 
   return (
-    <form
-      ref={formRef}
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (submitting.current) return;
-        submitting.current = true;
+    <>
+      {intro}
+      <form
+        ref={formRef}
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (submitting.current) return;
+          submitting.current = true;
 
-        const submitted = new FormData(event.currentTarget);
+          const submitted = new FormData(event.currentTarget);
 
-        startTransition(() => formAction(submitted));
-      }}
-      className={`${CARD} mt-6`}
-    >
-      <fieldset disabled={!ready} className="flex min-w-0 flex-col gap-5">
-        {summary && (
-          <p
-            role="alert"
-            className="border-ink text-ink border-l-4 pl-4 font-medium"
-          >
-            {summary}
+          startTransition(() => formAction(submitted));
+        }}
+        className={`${CARD} mt-6`}
+      >
+        <fieldset disabled={!ready} className="flex min-w-0 flex-col gap-5">
+          {summary && (
+            <p
+              role="alert"
+              className="border-ink text-ink border-l-4 pl-4 font-medium"
+            >
+              {summary}
+            </p>
+          )}
+
+          {choices(
+            "product",
+            "Стока",
+            goods.map((item) => ({ value: item.slug, label: item.name })),
+          )}
+
+          {TEXT_FIELDS.map((field) => {
+            const isInvalid = invalid.has(field.name);
+            const hintId = "hint" in field ? `${field.name}-hint` : null;
+            const errorId = isInvalid ? `${field.name}-error` : null;
+            const describedBy = [hintId, errorId].filter(Boolean).join(" ");
+
+            return (
+              <div key={field.name}>
+                <label htmlFor={field.name} className={LABEL}>
+                  {field.label}
+                </label>
+                <input
+                  id={field.name}
+                  name={field.name}
+                  type={field.type}
+                  autoComplete={field.autoComplete}
+                  required={field.required}
+                  value={answers[field.name]}
+                  onChange={onChange(field.name)}
+                  className={isInvalid ? FIELD_INVALID : FIELD}
+                  aria-invalid={isInvalid || undefined}
+                  aria-describedby={describedBy || undefined}
+                />
+                {"hint" in field && (
+                  <p
+                    id={hintId ?? undefined}
+                    className="text-ink-soft mt-2 pl-4 text-sm"
+                  >
+                    {field.hint}
+                  </p>
+                )}
+                {error(field.name)}
+              </div>
+            );
+          })}
+
+          <div>
+            <label htmlFor="description" className={LABEL}>
+              Какво не е наред
+            </label>
+            <textarea
+              id="description"
+              name="description"
+              required
+              rows={5}
+              maxLength={2000}
+              value={answers.description}
+              onChange={onChange("description")}
+              className={`${invalid.has("description") ? FIELD_INVALID : FIELD} py-3`}
+              aria-invalid={invalid.has("description") || undefined}
+              aria-describedby={
+                invalid.has("description") ? "description-error" : undefined
+              }
+            />
+            {error("description")}
+          </div>
+
+          {choices(
+            "remedy",
+            "Как искате да бъде решена",
+            Object.values(ComplaintRemedy).map((remedy) => ({
+              value: remedy,
+              label: REMEDY_LABEL[remedy],
+            })),
+          )}
+
+          <p className="text-ink-soft text-sm">
+            Документа за плащане, ако го имате, и снимки на стоката изпратете на{" "}
+            <a
+              href={`mailto:${CONTACT_EMAIL}`}
+              className="underline underline-offset-4"
+            >
+              {CONTACT_EMAIL}
+            </a>
+            .
           </p>
-        )}
 
-        {choices(
-          "product",
-          "Стока",
-          goods.map((item) => ({ value: item.slug, label: item.name })),
-        )}
-
-        {TEXT_FIELDS.map((field) => {
-          const isInvalid = invalid.has(field.name);
-          const hintId = "hint" in field ? `${field.name}-hint` : null;
-          const errorId = isInvalid ? `${field.name}-error` : null;
-          const describedBy = [hintId, errorId].filter(Boolean).join(" ");
-
-          return (
-            <div key={field.name}>
-              <label htmlFor={field.name} className={LABEL}>
-                {field.label}
-              </label>
-              <input
-                id={field.name}
-                name={field.name}
-                type={field.type}
-                autoComplete={field.autoComplete}
-                required={field.required}
-                value={answers[field.name]}
-                onChange={onChange(field.name)}
-                className={isInvalid ? FIELD_INVALID : FIELD}
-                aria-invalid={isInvalid || undefined}
-                aria-describedby={describedBy || undefined}
-              />
-              {"hint" in field && (
-                <p
-                  id={hintId ?? undefined}
-                  className="text-ink-soft mt-2 pl-4 text-sm"
-                >
-                  {field.hint}
-                </p>
-              )}
-              {error(field.name)}
-            </div>
-          );
-        })}
-
-        <div>
-          <label htmlFor="description" className={LABEL}>
-            Какво не е наред
-          </label>
-          <textarea
-            id="description"
-            name="description"
-            required
-            rows={5}
-            maxLength={2000}
-            value={answers.description}
-            onChange={onChange("description")}
-            className={`${invalid.has("description") ? FIELD_INVALID : FIELD} py-3`}
-            aria-invalid={invalid.has("description") || undefined}
-            aria-describedby={
-              invalid.has("description") ? "description-error" : undefined
-            }
-          />
-          {error("description")}
-        </div>
-
-        {choices(
-          "remedy",
-          "Как искате да бъде решена",
-          Object.values(ComplaintRemedy).map((remedy) => ({
-            value: remedy,
-            label: REMEDY_LABEL[remedy],
-          })),
-        )}
-
-        <p className="text-ink-soft text-sm">
-          Документа за плащане, ако го имате, и снимки на стоката изпратете на{" "}
-          <a
-            href={`mailto:${CONTACT_EMAIL}`}
-            className="underline underline-offset-4"
+          <button
+            type="submit"
+            disabled={pending}
+            className="bg-action text-action-ink hover:bg-action-hover disabled:bg-placeholder disabled:text-ink-soft min-h-14 w-full rounded-full px-6 py-3 text-base font-semibold disabled:cursor-not-allowed sm:text-lg"
           >
-            {CONTACT_EMAIL}
-          </a>
-          .
-        </p>
+            {pending ? "Изпращане…" : "Подавам рекламацията"}
+          </button>
 
-        <button
-          type="submit"
-          disabled={pending}
-          className="bg-action text-action-ink hover:bg-action-hover disabled:bg-placeholder disabled:text-ink-soft min-h-14 w-full rounded-full px-6 py-3 text-base font-semibold disabled:cursor-not-allowed sm:text-lg"
-        >
-          {pending ? "Изпращане…" : "Подавам рекламацията"}
-        </button>
-
-        <div className="sr-only" aria-hidden="true">
-          <label htmlFor="extra_info">Extra info</label>
-          <input
-            id="extra_info"
-            name="extra_info"
-            type="text"
-            tabIndex={-1}
-            autoComplete="off"
-          />
-        </div>
-      </fieldset>
-    </form>
+          <div className="sr-only" aria-hidden="true">
+            <label htmlFor="extra_info">Extra info</label>
+            <input
+              id="extra_info"
+              name="extra_info"
+              type="text"
+              tabIndex={-1}
+              autoComplete="off"
+            />
+          </div>
+        </fieldset>
+      </form>
+    </>
   );
 }

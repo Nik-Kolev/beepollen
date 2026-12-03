@@ -34,7 +34,7 @@ const FIELDS = [
     label: "Номер на поръчката",
     type: "text",
     autoComplete: "off",
-    hint: "Започва с BP и е в потвърждението на поръчката.",
+    hint: "Започва с BP. Ще го намерите в имейла „Поръчка … е приета“.",
   },
   { name: "name", label: "Име и фамилия", type: "text", autoComplete: "name" },
   { name: "phone", label: "Телефон", type: "tel", autoComplete: "tel" },

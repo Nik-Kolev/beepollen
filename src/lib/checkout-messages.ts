@@ -13,6 +13,8 @@ export const FIELD_ERROR: Record<string, string> = {
 
 export const CARRIER_ERROR = "Изберете куриер — Еконт или Спиди.";
 
+export const CITY_ERROR = "Изберете град от списъка, после офис в него.";
+
 export const UNKNOWN_OFFICE =
   "Избраният офис вече не фигурира в списъка на куриера. Изберете друг.";
 

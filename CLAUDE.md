@@ -745,6 +745,13 @@ Drawing every office's pin at country zoom on load cost the checkout about 130 m
 Total Blocking Time and failed the Lighthouse performance gate, for pins that
 were all dimmed and unclickable anyway.
 
+The city list hangs over the sections below the picker. `Reveal`, which folds
+the picker away for Попово, clips its content only while it animates and turns
+its overflow visible once open, or the list is cut off at the picker's edge. A
+city typed out in full is chosen when focus leaves the field, or on Enter,
+without moving focus: left unchosen, it showed no office field and an error
+asking for an office.
+
 The city field is a combobox: its suggestions are `li role="option"` rather than
 buttons, since a button inside an option is not valid, and the active one is
 tracked with `aria-activedescendant` so the keyboard never tabs through

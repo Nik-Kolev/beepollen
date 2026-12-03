@@ -24,7 +24,19 @@ export function Reveal({
         appear ? "starting:grid-rows-[0fr]" : ""
       } ${className}`}
     >
-      <div className="min-h-0 overflow-hidden">{children}</div>
+      <div
+        className={`min-h-0 ${
+          open
+            ? `overflow-visible ${
+                animate
+                  ? "[transition:overflow_0s_300ms_allow-discrete] motion-reduce:[transition:none]"
+                  : ""
+              } ${appear ? "starting:overflow-hidden" : ""}`
+            : "overflow-hidden"
+        }`}
+      >
+        {children}
+      </div>
     </div>
   );
 }

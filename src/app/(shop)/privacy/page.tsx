@@ -5,7 +5,6 @@ import { Container } from "@/components/container";
 import { BackToTopLink } from "@/components/layout/back-to-top";
 import { Section } from "@/components/legal-section";
 import { TEXT_LINK } from "@/components/link-styles";
-import { Todo } from "@/components/todo";
 import { CONTACT_EMAIL, OWNER_PHONE, SELLER } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -141,7 +140,7 @@ export default function PrivacyPage() {
             Политика за поверителност
           </h1>
           <p className="text-ink-soft text-sm">
-            Последна промяна: <Todo>TODO: дата на публикуване</Todo>
+            Последна промяна: 3 декември 2026 г.
           </p>
         </header>
 

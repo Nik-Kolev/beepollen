@@ -61,8 +61,10 @@ purpose, since equal prices hide a quantity or subtotal bug. Ask before
 inventing a number anywhere else.
 
 `ABOUT_TEXT` in `src/lib/producers.ts`, the home page's „За нас“, is the
-owner's own text with only its spelling and punctuation fixed: it is never
-reworded, and a sentence he has not explained stays as he wrote it.
+owner's own text with its spelling and punctuation fixed. Its last two
+sentences replace his „Пчелите са напълно независими“, which he explained
+meant his own apiary (3 Dec 2026). It is never reworded unasked, and a
+sentence he has not explained stays as he wrote it.
 
 `LAUNCH_TODOS` in `src/lib/launch-todos.ts` lists every `TODO` still to be
 filled at launch — the publication date, the invented numbers — each item

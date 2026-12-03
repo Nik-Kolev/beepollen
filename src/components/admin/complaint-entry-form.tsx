@@ -9,10 +9,10 @@ import {
   INPUT_ERROR_TEXT,
   LABEL,
 } from "@/components/form-styles";
-import { ComplaintRemedy } from "@/generated/prisma/enums";
 import {
   COMPLAINT_FIELD_ERROR,
   complaintNumber,
+  OFFERED_REMEDIES,
   REMEDY_LABEL,
 } from "@/lib/complaint-messages";
 
@@ -211,7 +211,7 @@ export function ComplaintEntryForm({
         {radios(
           "remedy",
           "Как иска да бъде решена",
-          Object.values(ComplaintRemedy).map((remedy) => ({
+          OFFERED_REMEDIES.map((remedy) => ({
             value: remedy,
             label: REMEDY_LABEL[remedy],
           })),

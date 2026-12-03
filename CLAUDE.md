@@ -247,7 +247,10 @@ and may have no email — then `/admin/complaints/[id]` prints the document and
 the act for the buyer, since чл. 47 wants both handed over, not read out. `/admin/complaints` decides each one once — the write
 matches both timestamps still empty — and emails the buyer's copy of the act
 or the refusal with its reason. Complaints are kept 5 years under that legal
-obligation, so `eraseCustomer` leaves them.
+obligation, so `eraseCustomer` leaves them. Both forms offer only
+`OFFERED_REMEDIES`, replacement or a refund: the owner dropped a price
+reduction on 3 Dec 2026, told the buyer may ask for one when replacement
+fails. `REMEDY_LABEL` keeps its label for complaints filed before.
 
 The header bee buzzes on a counter only `add` bumps, so a stepper change or
 another tab's write never sets it off. The add button's green window is locked by

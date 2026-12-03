@@ -24,7 +24,9 @@ async function fillComplaint(page: Page, email: string) {
   await page
     .getByLabel("Какво не е наред")
     .fill("Пакетът пристигна разкъсан и прашецът беше влажен.");
-  await page.getByRole("radio", { name: "Намаляване на цената" }).check();
+  await page
+    .getByRole("radio", { name: "Връщане на стоката и на парите" })
+    .check();
 }
 
 test("the footer's complaint link opens the complaint form", async ({
@@ -139,8 +141,13 @@ test("a refused submission keeps every answer, the choices included", async ({
     page.getByRole("radio", { name: "Пчелен прашец 500 г" }),
   ).toBeChecked();
   await expect(
-    page.getByRole("radio", { name: "Намаляване на цената" }),
+    page.getByRole("radio", { name: "Връщане на стоката и на парите" }),
   ).toBeChecked();
+  await expect(
+    page
+      .getByRole("group", { name: "Как искате да бъде решена" })
+      .getByRole("radio"),
+  ).toHaveCount(2);
   await expect(page.getByLabel("Какво не е наред")).toHaveValue(
     "Пакетът пристигна разкъсан и прашецът беше влажен.",
   );

@@ -48,16 +48,15 @@ the dispute bodies and the model withdrawal form are constants in
 render, since ЗЗП чл. 49, ал. 8 has the confirmation repeat all that чл. 47,
 ал. 1 lists.
 
-Prices are the single exception, added because checkout cannot be tested against
-a catalogue that costs nothing. They live in the seed's `TODO_PRICE` object,
-never inline, so every one is deletable in a single edit, and they are deleted at
-launch rather than corrected into real ones. Deleting them changes only a database
-seeded afterwards, since the seed never updates an existing row's price. They differ from one another on
-purpose, since equal prices hide a quantity or subtotal bug. The unpublished
-zero-price draft the tests need is not in the seed:
-`scripts/seed-test-fixtures.ts` adds it to the unit and e2e databases after
-seeding, so it never reaches a database anyone reviews. Ask before inventing a
-number anywhere else.
+Prices belong to the owner, set in the admin: the seed creates a product at
+zero and never changes an existing row's price. The tests need prices, so
+`scripts/seed-test-fixtures.ts` sets `TEST_PRICES` in the unit, e2e and
+Lighthouse databases after seeding, together with the unpublished zero-price
+draft, so neither reaches a database anyone reviews; `build:demo`, which the
+Dockerfile runs, never calls it. Without prices the checkout Lighthouse
+measures shows its missing-price state, which shifts the layout past the gate. The test prices differ from one
+another on purpose, since equal prices hide a quantity or subtotal bug. Ask
+before inventing a number anywhere else.
 
 `ABOUT_TEXT` in `src/lib/producers.ts`, the home page's „За нас“, is the
 owner's own text with only its spelling and punctuation fixed: it is never
@@ -383,9 +382,7 @@ only when its value stops being `TODO:`.
 
 The product page's JSON-LD carries `offers` with the price the database holds
 today, a promotion's included. Production's prices are the owner's own, set in
-the admin; a database seeded from `TODO_PRICE` publishes those invented ones,
-which only the `noindex` showcase keeps out of search until launch deletes
-them. A product whose price is still zero carries no `offers`.
+the admin. A product whose price is still zero carries no `offers`.
 
 ## Email
 

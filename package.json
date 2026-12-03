@@ -27,7 +27,7 @@
     "typecheck": "prisma generate && next typegen && tsc --noEmit",
     "test:unit": "node scripts/test-unit.mjs",
     "test:e2e": "playwright test",
-    "test:perf": "npm run build:demo && lhci autorun",
+    "test:perf": "npm run db:setup && node --import tsx scripts/seed-test-fixtures.ts && npm run build && lhci autorun",
     "ci": "npm run format:check && npm run lint && npm run typecheck && npm run test:unit && npm run db:setup && npm run build"
   },
   "dependencies": {

@@ -3,6 +3,8 @@ import { randomUUID } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 
+import { OWNER_PHONE } from "@/lib/site";
+
 const SUBMIT = "Подавам рекламацията";
 
 test.beforeEach(async ({ page }) => {
@@ -74,6 +76,9 @@ test("a filled complaint is accepted and the page shows its register document", 
     "datetime",
     /^\d{4}-\d{2}-\d{2}T/,
   );
+  await expect(
+    page.getByRole("main").getByRole("link", { name: OWNER_PHONE.display }),
+  ).toHaveCount(1);
 });
 
 test("an empty submission marks every required field, focuses the first, and editing one clears its error", async ({

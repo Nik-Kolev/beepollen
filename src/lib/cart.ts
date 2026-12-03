@@ -143,16 +143,12 @@ export function isPurchasable<Line extends StockedLine>(
   return line.product !== undefined && line.product.stock !== "NONE";
 }
 
-export function purchasableTotal(lines: PricedLine[]): number | null {
+export function purchasableTotal(lines: PricedLine[]): number {
   let total = 0;
 
   for (const line of lines) {
     if (!isPurchasable(line)) continue;
-
-    const { priceCents } = line.product;
-
-    if (priceCents <= 0) return null;
-    total += priceCents * line.quantity;
+    total += line.product.priceCents * line.quantity;
   }
 
   return total;

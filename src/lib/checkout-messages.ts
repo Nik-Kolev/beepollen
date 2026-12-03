@@ -28,9 +28,6 @@ export const WITHDRAWN_LINES =
 export const SOLD_OUT_LINES =
   "Премахнете изчерпаните продукти, за да продължите.";
 
-export const MISSING_PRICE =
-  "Продукт в количката все още няма цена, затова поръчката не може да бъде завършена.";
-
 export const REFUSED =
   "Поръчката не може да бъде приета в момента. Опитайте по-късно.";
 
@@ -63,14 +60,11 @@ export function summaryError(
     : INCOMPLETE_ORDER;
 }
 
-type CheckoutLine = { product?: Pick<CartProduct, "priceCents" | "stock"> };
+type CheckoutLine = { product?: Pick<CartProduct, "stock"> };
 
 export function blockedReason(lines: CheckoutLine[]) {
   if (lines.some((line) => !line.product)) return WITHDRAWN_LINES;
   if (lines.some((line) => !isPurchasable(line))) return SOLD_OUT_LINES;
-  if (lines.some((line) => (line.product?.priceCents ?? 0) <= 0)) {
-    return MISSING_PRICE;
-  }
 
   return null;
 }

@@ -41,6 +41,7 @@ The rest of `.env`:
 | `GA_SERVICE_ACCOUNT_KEY`        | A service account's JSON key, base64 on one line (`base64 -w0 key.json`), with Viewer on that property                                               |
 | `B2_KEY_ID`                     | A Backblaze B2 application key's ID, restricted to the backup bucket; with the next one, `db:backup` uploads each new copy; empty, it keeps it local |
 | `B2_APPLICATION_KEY`            | That key's secret                                                                                                                                    |
+| `SENTRY_DSN`                    | Sends server errors to Sentry, from a project in an organisation created in the EU region; empty, nothing is sent                                    |
 
 ### With Docker
 

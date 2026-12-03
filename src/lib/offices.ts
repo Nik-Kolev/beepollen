@@ -155,7 +155,16 @@ function recase(text: string): string {
         whole[offset + word.length] ?? "",
       ),
     )
-    .replace(/\0/g, "ж.к.");
+    .replace(/\0/g, "ж.к.")
+    .replace(/\(ж\.к\.\)/g, "(жк)")
+    .replace(/\(ул\)/g, "(ул.)")
+    .replace(/(^|[^\p{L}])М-Н(?!\p{L})/gu, "$1м-н")
+    .replace(/(^|[^\p{L}])No\s*(?=\d)/gu, "$1№ ")
+    .replace(/(\d)\s*-\s*(?=\p{Ll})/gu, "$1-")
+    .replace(
+      /(^|[^\p{L}])(ул|бул|бл|кв|пл|ген|кап|проф|св)\.(?=[\p{L}\d])/gu,
+      "$1$2. ",
+    );
 }
 
 export function officeName(name: string, city: string): string {

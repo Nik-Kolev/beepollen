@@ -82,26 +82,6 @@ test("the total leaves out a sold-out line even though it has a price", () => {
   );
 });
 
-test("the total is null when a purchasable line is unpriced", () => {
-  assert.equal(
-    purchasableTotal([
-      { quantity: 2, product: { priceCents: 1200, stock: "PLENTY" } },
-      { quantity: 1, product: { priceCents: 0, stock: "LOW" } },
-    ]),
-    null,
-  );
-});
-
-test("an unpriced sold-out line does not make the total null", () => {
-  assert.equal(
-    purchasableTotal([
-      { quantity: 1, product: { priceCents: 900, stock: "PLENTY" } },
-      { quantity: 1, product: { priceCents: 0, stock: "NONE" } },
-    ]),
-    900,
-  );
-});
-
 test("the total is zero when nothing in the cart is purchasable", () => {
   assert.equal(
     purchasableTotal([

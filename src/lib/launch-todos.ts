@@ -14,13 +14,4 @@ export const LAUNCH_TODOS: LaunchTodo[] = [
     files: [TERMS, PRIVACY, COOKIES],
     markers: ["TODO: дата на публикуване"],
   },
-  {
-    text: "The price label shown wherever a product has no price.",
-    files: [
-      "src/components/product-price.tsx",
-      "src/components/cart-contents.tsx",
-      "src/components/checkout-form.tsx",
-    ],
-    markers: ["TODO: цена"],
-  },
 ];

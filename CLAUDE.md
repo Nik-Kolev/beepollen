@@ -26,7 +26,7 @@ searches for, and Cyrillic in a URL percent-encodes into garbage when shared.
 One light theme: no dark mode, and no extra light shades invented alongside it.
 
 Lorem ipsum stands in for undecided copy, and an explicit `TODO:` string stands
-in for a fact the owner still owes — a price, a VAT number, a food-information field.
+in for a fact the owner still owes — a VAT number, a food-information field.
 The seed and the product pages render them on purpose: they are page content, not
 unfinished code. Never replace one with plausible Bulgarian filler, and never
 invent an origin, certificate or review — plausible text survives to launch
@@ -49,14 +49,16 @@ render, since ЗЗП чл. 49, ал. 8 has the confirmation repeat all that чл
 ал. 1 lists.
 
 Prices belong to the owner, set in the admin: the seed creates a product at
-zero and never changes an existing row's price. The tests need prices, so
+zero and never changes an existing row's price. A product priced at zero is
+not on sale, whatever `isPublished` says: every shop query filters with
+`PUBLISHED` from `src/lib/published.ts`, so a new product appears only once its
+price is set, and no page has a missing-price state. The tests need prices, so
 `scripts/seed-test-fixtures.ts` sets `TEST_PRICES` in the unit, e2e and
 Lighthouse databases after seeding, together with the unpublished zero-price
 draft, so neither reaches a database anyone reviews; `build:demo`, which the
-Dockerfile runs, never calls it. Without prices the checkout Lighthouse
-measures shows its missing-price state, which shifts the layout past the gate. The test prices differ from one
-another on purpose, since equal prices hide a quantity or subtotal bug. Ask
-before inventing a number anywhere else.
+Dockerfile runs, never calls it. The test prices differ from one another on
+purpose, since equal prices hide a quantity or subtotal bug. Ask before
+inventing a number anywhere else.
 
 `ABOUT_TEXT` in `src/lib/producers.ts`, the home page's „За нас“, is the
 owner's own text with only its spelling and punctuation fixed: it is never
@@ -370,7 +372,7 @@ only when its value stops being `TODO:`.
 
 The product page's JSON-LD carries `offers` with the price the database holds
 today, a promotion's included. Production's prices are the owner's own, set in
-the admin. A product whose price is still zero carries no `offers`.
+the admin.
 
 ## Email
 
@@ -696,8 +698,8 @@ still stores the address as it arrived.
 The catalogue the page hands the browser is the one the build saw, since the
 route is prerendered. A product unpublished, sold out or zeroed after that build
 still looks buyable, so `UNAVAILABLE_ITEMS` from the order service is an expected
-answer rather than a race — the page's own withdrawn and missing-price guards
-only catch what the build already knew.
+answer rather than a race — the page's own withdrawn and sold-out guards only
+catch what the build already knew.
 
 A price changed the same way is caught by `shownTotalCents`, the total the
 form displayed: `placeOrder` answers `TOTAL_CHANGED` when it differs, before

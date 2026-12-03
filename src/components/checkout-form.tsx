@@ -279,11 +279,7 @@ function FilledCheckout({
       ? result.totalCents
       : null;
   const totalCents = changedTotal ?? localTotalCents;
-  const totalText = !ready
-    ? null
-    : totalCents === null
-      ? "TODO: цена"
-      : formatPrice(totalCents);
+  const totalText = ready ? formatPrice(totalCents) : null;
   const [pickerRound, setPickerRound] = useState(0);
   const [deliveryTouched, setDeliveryTouched] = useState(false);
   const totalLine = useRef<HTMLParagraphElement>(null);
@@ -513,9 +509,7 @@ function FilledCheckout({
                   </div>
                   {!withdrawn && !soldOut && (
                     <p className="shrink-0 font-semibold tabular-nums">
-                      {product.priceCents > 0
-                        ? formatPrice(product.priceCents * quantity)
-                        : null}
+                      {formatPrice(product.priceCents * quantity)}
                     </p>
                   )}
                 </li>
@@ -750,9 +744,7 @@ function FilledCheckout({
                           </span>
                         </span>
                         <span className="shrink-0 font-semibold tabular-nums">
-                          {product.priceCents > 0
-                            ? formatPrice(product.priceCents * quantity)
-                            : null}
+                          {formatPrice(product.priceCents * quantity)}
                         </span>
                       </div>
                       <div className="mt-1">

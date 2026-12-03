@@ -1,6 +1,7 @@
 import { cache } from "react";
 
 import prisma from "@/lib/prisma";
+import { PUBLISHED } from "@/lib/published";
 import {
   activePromotionQuery,
   sofiaToday,
@@ -9,7 +10,7 @@ import {
 
 export async function listPublishedProducts() {
   const products = await prisma.product.findMany({
-    where: { isPublished: true },
+    where: PUBLISHED,
     orderBy: { sortOrder: "asc" },
     select: {
       id: true,
@@ -36,7 +37,7 @@ export type ProductListItem = Awaited<
 
 export async function listPublishedProductsForCart() {
   const products = await prisma.product.findMany({
-    where: { isPublished: true },
+    where: PUBLISHED,
     orderBy: { sortOrder: "asc" },
     select: {
       slug: true,
@@ -62,14 +63,14 @@ export type CartProduct = Awaited<
 
 export function listPublishedProductSlugs() {
   return prisma.product.findMany({
-    where: { isPublished: true },
+    where: PUBLISHED,
     select: { slug: true },
   });
 }
 
 export const getPublishedProductBySlug = cache(async (slug: string) => {
   const product = await prisma.product.findUnique({
-    where: { slug, isPublished: true },
+    where: { slug, ...PUBLISHED },
     select: {
       slug: true,
       name: true,

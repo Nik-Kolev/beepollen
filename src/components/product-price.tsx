@@ -30,10 +30,6 @@ export function ProductPrice({
   const priceText = PRICE_TEXT[size];
   const unit = perUnit ? " / бр." : "";
 
-  if (priceCents <= 0) {
-    return <p className={priceText}>{"TODO: цена"}</p>;
-  }
-
   const perKilo = pricePerKiloCents(priceCents, netWeightGrams);
   const perKiloText =
     perKilo === null ? null : (

@@ -4,7 +4,6 @@ import { existsSync, readFileSync, rmSync } from "node:fs";
 const env = {
   ...process.env,
   DATABASE_URL: "file:./data/test.db",
-  ORDERING_OPEN: "true",
   EMAIL_TOKEN_SECRET: "unit-only-email-token-secret-never-used-outside-tests",
 };
 const REPORT = "data/test-unit.tap";

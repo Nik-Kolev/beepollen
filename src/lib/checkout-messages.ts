@@ -34,8 +34,6 @@ export const MISSING_PRICE =
 export const REFUSED =
   "Поръчката не може да бъде приета в момента. Опитайте по-късно.";
 
-export const ORDERING_CLOSED = "Поръчките все още не се приемат.";
-
 export function totalChanged(totalCents: number, shownTotalCents: number) {
   return `Цената се промени, докато поръчвахте. Новата обща сума е ${formatPrice(totalCents)} вместо ${formatPrice(shownTotalCents)}. Натиснете бутона отново, за да поръчате на новата цена.`;
 }
@@ -48,7 +46,6 @@ export function summaryError(
 ) {
   if (!result || result.ok) return null;
   if (result.code === "REJECTED") return REFUSED;
-  if (result.code === "ORDERING_CLOSED") return ORDERING_CLOSED;
   if (result.code === "TOTAL_CHANGED") {
     return totalStillApplies
       ? totalChanged(result.totalCents, result.shownTotalCents)

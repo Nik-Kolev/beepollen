@@ -6,7 +6,6 @@ import { CONSENT_WORDING } from "@/lib/consent";
 import { DeliveryMethod, LOCAL_DELIVERY_CITY } from "@/lib/delivery";
 import { findOffice } from "@/lib/delivery-offices";
 import { CHECKOUT_CARRIERS } from "@/lib/offices";
-import { orderingOpen } from "@/lib/ordering";
 import prisma from "@/lib/prisma";
 import {
   activePromotionQuery,
@@ -119,8 +118,7 @@ export type PlaceOrderResult =
       totalCents: number;
       shownTotalCents: number;
     }
-  | { ok: false; code: "REJECTED" }
-  | { ok: false; code: "ORDERING_CLOSED" };
+  | { ok: false; code: "REJECTED" };
 
 const REFERENCE_ATTEMPTS = 5;
 
@@ -179,8 +177,6 @@ export async function placeOrder(
   raw: unknown,
   ipAddress: string | null,
 ): Promise<PlaceOrderResult> {
-  if (!orderingOpen()) return { ok: false, code: "ORDERING_CLOSED" };
-
   const parsed = checkoutInputSchema.safeParse(raw);
 
   if (!parsed.success) {

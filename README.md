@@ -28,7 +28,6 @@ The rest of `.env`:
 
 | Variable                        | Does                                                                                                                                                 |
 | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ORDERING_OPEN`                 | Only `"true"` accepts orders; anything else shows the shop only; rebuild after changing it                                                           |
 | `RESEND_API_KEY`                | Sends the emails through Resend; left empty, nothing is sent                                                                                         |
 | `RESEND_WEBHOOK_SECRET`         | Signing secret of the Resend webhook at `POST /api/webhooks/resend`; empty, every call is refused                                                    |
 | `EMAIL_FROM`                    | Sender address; empty uses Resend's test sender, which delivers only to the Resend account's own address                                             |
@@ -167,5 +166,4 @@ runs out.
 
 ## Hosts
 
-Production is [beepollen.bg](https://beepollen.bg), kept out of search results
-with ordering closed until launch.
+Production is [beepollen.bg](https://beepollen.bg).

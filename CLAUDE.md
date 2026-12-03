@@ -324,13 +324,9 @@ needed it — the same goes for a config change that exists only to make a featu
 run. A commit is something that can be reverted on its own without breaking
 anything else.
 
-## Showcase
+## Security headers
 
-`next.config.ts` sets `X-Robots-Tag: noindex, nofollow` on every route, because
-the site is a showcase until launch. **Remove it at launch, with the banner
-below.**
-
-The same `headers()` sets the security headers, a Content Security Policy
+`headers()` in `next.config.ts` sets the security headers, a Content Security Policy
 among them. It allows `'unsafe-inline'` scripts: every prerendered page carries
 Next's own inline payload scripts, different per page, so no hash list can
 cover them, and nonces would render every page on request and lose the
@@ -340,17 +336,6 @@ the policy in the same change, or the browser blocks it;
 browser's Zod modules import `z` from `src/lib/zod.ts`, which sets `jitless`:
 otherwise Zod probes `new Function` on its first parse, and the policy reports
 that as a blocked `eval`.
-
-Until ordering opens, the site is a showcase: `ShowcaseBanner` sits above the
-header of every shop page, and `placeOrder` refuses everything unless
-`ORDERING_OPEN` is exactly `"true"`, before validation and before the rate
-limiter. Only the tests and `db:sample-orders` set it — Playwright's
-`webServer.env`, the e2e helper that places orders, `scripts/test-unit.mjs`
-and the sample-order script itself — so every host starts
-closed, and a reused local server started without it fails every checkout spec.
-The checkout reads it at build time to swap its submit button for a notice, and
-the order service at request time. **Delete the banner, the variable and both
-checks together at launch**; they are not a switch to keep.
 
 `SITE_URL` in `src/lib/site.ts` is `https://beepollen.bg`, the production
 host, and `metadataBase` resolves every canonical and Open Graph URL against it.

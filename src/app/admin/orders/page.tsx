@@ -73,10 +73,13 @@ const STATUS_BADGE: Record<OrderStatus, string> = {
 const STATUS_CARD: Record<OrderStatus, string> = {
   new: "bg-surface border-action",
   sent: "bg-surface border-slate",
-  paid: "bg-leaf/10 border-leaf",
-  returned: "bg-error/10 border-error",
-  collected: "bg-placeholder border-ink-soft",
-  cancelled: "bg-placeholder border-ink-soft",
+  paid: "bg-[color-mix(in_oklab,var(--color-leaf)_10%,var(--color-surface))] border-leaf",
+  returned:
+    "bg-[color-mix(in_oklab,var(--color-error)_10%,var(--color-surface))] border-error",
+  collected:
+    "bg-[color-mix(in_oklab,var(--color-ink-soft)_10%,var(--color-surface))] border-ink-soft",
+  cancelled:
+    "bg-[color-mix(in_oklab,var(--color-ink-soft)_10%,var(--color-surface))] border-ink-soft",
 };
 
 const GUIDE: { status: OrderStatus; text: string }[] = [

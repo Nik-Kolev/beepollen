@@ -781,7 +781,9 @@ An office's `name` is not its heading. The heading is „Офис“ and
 only the city keeps it — and recases Speedy's all-caps names: first word
 capitalised, common nouns and titles lower case, everything else kept as a
 proper name. Its word lists are hand-made from the snapshot, so a sync can
-bring a name they read wrongly. Econt reports no settlement type — there is no
+bring a name they read wrongly. Speedy names two towns „Бяла“ alike and tells
+them apart only in the office name, so `speedyCity` appends the area from
+`TOWN_AREAS`, as Econt's `Бяла, Русенско` does; a new such pair joins it. Econt reports no settlement type — there is no
 way to write `гр.` or `с.` correctly, and the list holds villages. The directions link omits `origin` so Google Maps starts from the
 visitor's own location. An office with no coordinates is listed but not
 mapped, and its directions link uses the address.

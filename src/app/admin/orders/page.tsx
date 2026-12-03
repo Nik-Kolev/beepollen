@@ -342,7 +342,12 @@ export default async function AdminOrders({
                         <span
                           className={`${STATUS_BADGE[status]} rounded-full px-3 py-0.5 text-sm font-semibold`}
                         >
-                          {ORDER_STATUS_LABEL[status]}
+                          {status === "cancelled" &&
+                          order.withdrawnAt &&
+                          order.cancelledAt &&
+                          order.withdrawnAt <= order.cancelledAt
+                            ? "Отказана от купувача"
+                            : ORDER_STATUS_LABEL[status]}
                         </span>
                       </div>
                       <span className="text-brand-deep text-lg font-semibold tabular-nums">

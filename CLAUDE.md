@@ -916,6 +916,12 @@ The events are the card's history, never its status, which still comes from
 the timestamps. An edit's or an unmatched withdrawal's `changes` read as one
 sentence each, through `editSentence` and `mismatchSentence` in
 `src/lib/order-change.ts`; the stored entries keep their from/to shape.
+
+A withdrawal on an order not yet sent also sets `cancelledAt`, in the same
+transaction, so the order closes on its own; undo reopens it, and a dispatch
+step is then refused as `withdrawn` until confirmed. That refusal is checked
+before the stale one, so a card still showing the order as new names the
+withdrawal. A withdrawal after dispatch leaves the order open for its return.
 Cancel, return and undo open a native `<dialog>` naming the order, the buyer and
 the status it will move to, with the cancel button focused; `undoTarget` is the
 single source for that destination, so the dialog and the server cannot disagree. A failed step does not refresh the page, so the card stays

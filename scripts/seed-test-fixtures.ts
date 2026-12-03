@@ -22,7 +22,19 @@ const draft = {
   allergenInfo: null,
 };
 
+const TEST_PRICES = {
+  "pchelen-prashets-500g": 2450,
+  "pchelen-prashets-1kg": 4590,
+};
+
 async function main() {
+  await prisma.$transaction(
+    Object.entries(TEST_PRICES).map(([slug, priceCents]) =>
+      prisma.product.update({ where: { slug }, data: { priceCents } }),
+    ),
+  );
+  console.log("Priced the seeded products for the tests.");
+
   await prisma.product.upsert({
     where: { slug: "lorem-ipsum" },
     update: draft,

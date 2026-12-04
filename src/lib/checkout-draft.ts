@@ -1,5 +1,5 @@
 import { CHECKOUT_CARRIERS } from "@/lib/offices";
-import { z } from "@/lib/zod";
+import * as z from "@/lib/zod-mini";
 
 export const CHECKOUT_DRAFT_KEY = "beepollen.checkout";
 
@@ -11,9 +11,9 @@ const draftSchema = z.object({
   email: z.string(),
   phone: z.string(),
   localDelivery: z.boolean(),
-  carrier: z.enum(CHECKOUT_CARRIERS).nullable().default(null),
-  city: z.string().min(1).nullable(),
-  officeCode: z.string().min(1).nullable(),
+  carrier: z._default(z.nullable(z.literal(CHECKOUT_CARRIERS)), null),
+  city: z.nullable(z.string().check(z.minLength(1))),
+  officeCode: z.nullable(z.string().check(z.minLength(1))),
 });
 
 export type CheckoutDraft = Omit<z.infer<typeof draftSchema>, "version">;
@@ -74,7 +74,7 @@ export function clearDraft() {
 export const CHECKOUT_SCROLL_KEY = "beepollen.checkout-scroll";
 
 const heldScrollSchema = z.object({
-  y: z.number().int().positive(),
+  y: z.int().check(z.positive()),
   href: z.string(),
 });
 

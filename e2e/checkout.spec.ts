@@ -3,9 +3,17 @@ import { randomInt, randomUUID } from "node:crypto";
 import { expect, type Page, test } from "@playwright/test";
 
 import { CHECKOUT_SCROLL_KEY } from "@/lib/checkout-draft";
-import { CARRIER_ERROR, FIELD_ERROR } from "@/lib/checkout-messages";
+import {
+  CARRIER_ERROR,
+  CITY_ERROR,
+  FIELD_ERROR,
+} from "@/lib/checkout-messages";
 import { CONSENT_WORDING } from "@/lib/consent";
-import { COURIER_DELIVERY, DISPATCH_NOTE } from "@/lib/delivery";
+import {
+  COURIER_DELIVERY,
+  DELIVERY_SENTENCE,
+  DISPATCH_NOTE,
+} from "@/lib/delivery";
 
 import {
   LARGE_CITY,
@@ -563,8 +571,11 @@ test("beside the order the summary lists a line per product", async ({
   await expect(summaryRows(page).first()).toContainText("49,00 €");
   await expect(summaryRows(page).last()).toContainText(SECOND_NAME);
   await expect(
-    summaryCard(page).getByText(COURIER_DELIVERY, { exact: true }),
+    summaryCard(page).getByText(DELIVERY_SENTENCE.OFFICE, { exact: true }),
   ).toBeVisible();
+  await expect(
+    page.getByText(DELIVERY_SENTENCE.OFFICE).filter({ visible: true }),
+  ).toHaveCount(1);
   await expect(recapRows(page).first()).toBeHidden();
   await expect(page.getByText(/такса/i)).toHaveCount(0);
   await expect(totalLine(page)).toHaveText("Общо94,90 €");
@@ -589,11 +600,13 @@ test("on a phone the lines and delivery are listed above the button, with no sum
       `^${POLLEN_NAME} × 2\\s*49,00\\s€\\s*24,50\\s€ / бр\\.\\s*49,00\\s€/кг$`,
     ),
     new RegExp(`^${SECOND_NAME} × 1\\s*45,90\\s€\\s*45,90\\s€ / бр\\.$`),
-    new RegExp(`^Доставка\\s*${COURIER_DELIVERY}$`),
   ]);
   await expect(recapRows(page).first()).toBeVisible();
   await expect(summaryCard(page)).toBeHidden();
   await expect(totalLine(page)).toHaveText("Общо94,90 €");
+  await expect(
+    confirmation(page).getByText(DELIVERY_SENTENCE.OFFICE, { exact: true }),
+  ).toBeVisible();
 });
 
 test("local delivery in Popovo drops the office picker and shows free delivery", async ({
@@ -622,7 +635,9 @@ test("local delivery in Popovo drops the office picker and shows free delivery",
   expect(await top()).toBe(before);
   await expect(page.getByLabel("Град", { exact: true })).toBeHidden();
   await expect(
-    page.getByText("Безплатна", { exact: true }).filter({ visible: true }),
+    page
+      .getByText(DELIVERY_SENTENCE.LOCAL, { exact: true })
+      .filter({ visible: true }),
   ).toHaveCount(1);
   await expect(totalLine(page)).toHaveText("Общо94,90 €");
 
@@ -632,7 +647,9 @@ test("local delivery in Popovo drops the office picker and shows free delivery",
   await expect(page.getByLabel("Град", { exact: true })).toHaveValue("");
   await expect(chosenOffice(page)).toBeHidden();
   await expect(
-    page.getByText(COURIER_DELIVERY, { exact: true }).filter({ visible: true }),
+    page
+      .getByText(DELIVERY_SENTENCE.OFFICE, { exact: true })
+      .filter({ visible: true }),
   ).toHaveCount(1);
   await expect(totalLine(page)).toHaveText("Общо94,90 €");
 });
@@ -949,7 +966,7 @@ test.describe("placing an order", () => {
     await expect(page.getByLabel("Град", { exact: true })).toBeVisible();
   });
 
-  test("an order with a carrier but no office is refused on the city field", async ({
+  test("an order with a carrier but no city is refused on the city field, asking for a city first", async ({
     page,
   }) => {
     await seedCart(page, {
@@ -964,16 +981,16 @@ test.describe("placing an order", () => {
       .getByRole("button", { name: "Поръчай с плащане при доставка" })
       .click();
 
-    const officeRequired = page.getByText(FIELD_ERROR.officeCode);
+    const cityRequired = page.getByText(CITY_ERROR);
     const cityField = page.getByLabel("Град", { exact: true });
 
-    await expect(officeRequired).toBeVisible();
+    await expect(cityRequired).toBeVisible();
     await expect(cityField).toHaveAttribute("aria-invalid", "true");
-    await expect(cityField).toHaveAccessibleDescription(FIELD_ERROR.officeCode);
+    await expect(cityField).toHaveAccessibleDescription(CITY_ERROR);
 
     await page.getByLabel(/Поръчката е за гр\. Попово/).check();
 
-    await expect(officeRequired).toHaveCount(0);
+    await expect(cityRequired).toHaveCount(0);
   });
 
   test("a missing office is described on the office list or search still waiting for a choice", async ({

@@ -27,7 +27,7 @@
     "typecheck": "prisma generate && next typegen && tsc --noEmit",
     "test:unit": "node scripts/test-unit.mjs",
     "test:e2e": "playwright test",
-    "test:perf": "npm run build:demo && lhci autorun",
+    "test:perf": "npm run db:setup && node --import tsx scripts/seed-test-fixtures.ts && npm run build && lhci autorun",
     "ci": "npm run format:check && npm run lint && npm run typecheck && npm run test:unit && npm run db:setup && npm run build"
   },
   "dependencies": {
@@ -35,6 +35,7 @@
     "@next/third-parties": "16.4.6",
     "@prisma/adapter-libsql": "^7.10.1",
     "@prisma/client": "^7.10.1",
+    "@sentry/nextjs": "11.15.0",
     "google-auth-library": "11.3.4",
     "leaflet": "^1.9.4",
     "next": "16.4.6",
@@ -69,5 +70,10 @@
     "prisma@7.10.1": true,
     "@prisma/engines@7.10.1": true,
     "protobufjs": false
+  },
+  "overrides": {
+    "@prisma/config": {
+      "effect": "3.22.6"
+    }
   }
 }

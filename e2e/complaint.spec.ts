@@ -3,6 +3,8 @@ import { randomUUID } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 
+import { OWNER_PHONE } from "@/lib/site";
+
 const SUBMIT = "Подавам рекламацията";
 
 test.beforeEach(async ({ page }) => {
@@ -22,7 +24,9 @@ async function fillComplaint(page: Page, email: string) {
   await page
     .getByLabel("Какво не е наред")
     .fill("Пакетът пристигна разкъсан и прашецът беше влажен.");
-  await page.getByRole("radio", { name: "Намаляване на цената" }).check();
+  await page
+    .getByRole("radio", { name: "Връщане на стоката и на парите" })
+    .check();
 }
 
 test("the footer's complaint link opens the complaint form", async ({
@@ -74,6 +78,9 @@ test("a filled complaint is accepted and the page shows its register document", 
     "datetime",
     /^\d{4}-\d{2}-\d{2}T/,
   );
+  await expect(
+    page.getByRole("main").getByRole("link", { name: OWNER_PHONE.display }),
+  ).toHaveCount(1);
 });
 
 test("an empty submission marks every required field, focuses the first, and editing one clears its error", async ({
@@ -134,8 +141,13 @@ test("a refused submission keeps every answer, the choices included", async ({
     page.getByRole("radio", { name: "Пчелен прашец 500 г" }),
   ).toBeChecked();
   await expect(
-    page.getByRole("radio", { name: "Намаляване на цената" }),
+    page.getByRole("radio", { name: "Връщане на стоката и на парите" }),
   ).toBeChecked();
+  await expect(
+    page
+      .getByRole("group", { name: "Как искате да бъде решена" })
+      .getByRole("radio"),
+  ).toHaveCount(2);
   await expect(page.getByLabel("Какво не е наред")).toHaveValue(
     "Пакетът пристигна разкъсан и прашецът беше влажен.",
   );

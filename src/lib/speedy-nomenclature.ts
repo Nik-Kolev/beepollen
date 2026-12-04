@@ -63,6 +63,23 @@ export function parseSearchResult(payload: unknown): number[] {
   });
 }
 
+const TOWN_AREAS: Record<string, string> = {
+  ВАРНА: "Варненско",
+  РУСЕ: "Русенско",
+};
+
+export function speedyCity(siteName: string, officeName: string): string {
+  const match = /^(.+?)\s*\(([^)]+)\)$/.exec(officeName.trim());
+  if (
+    !match ||
+    match[1].toLocaleLowerCase("bg-BG") !== siteName.toLocaleLowerCase("bg-BG")
+  ) {
+    return siteName;
+  }
+  const area = TOWN_AREAS[match[2].toLocaleUpperCase("bg-BG")];
+  return area ? `${siteName}, ${area}` : siteName;
+}
+
 export function parseOfficeDetails(payload: unknown): OfficeRecord | null {
   const parsed = detailsSchema.safeParse(payload);
 
@@ -81,7 +98,7 @@ export function parseOfficeDetails(payload: unknown): OfficeRecord | null {
   return {
     code: String(office.data.id),
     name: office.data.name,
-    city: address.siteName,
+    city: speedyCity(address.siteName, office.data.name),
     postCode: address.postCode || null,
     street: address.localAddressString?.trim() ?? "",
     hours: speedyHours(office.data.workingTimeFrom, office.data.workingTimeTo),

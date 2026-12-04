@@ -6,11 +6,6 @@ import prisma from "@/lib/prisma";
 const SUMMARY =
   "Натурален пчелен прашец от нашите пчели край Попово — био продукт, който се яде сам, с мед или с кисело мляко.";
 
-const TODO_PRICE = {
-  pollen500: 2450,
-  pollen1000: 4590,
-};
-
 const DESCRIPTION = [
   "Пчелният прашец е цветен прашец, който пчелите събират от цъфтящите растения и оформят на малки зрънца. Цветът и вкусът му зависят от растенията, от които е събран, затова всяка партида е малко по-различна.",
   [
@@ -38,7 +33,6 @@ const products = [
     summary: SUMMARY,
     description: DESCRIPTION,
     variety: null,
-    priceCents: TODO_PRICE.pollen500,
     sortOrder: 0,
     isPublished: true,
     netWeightGrams: 500,
@@ -58,7 +52,6 @@ const products = [
     summary: SUMMARY,
     description: DESCRIPTION,
     variety: null,
-    priceCents: TODO_PRICE.pollen1000,
     sortOrder: 1,
     isPublished: true,
     netWeightGrams: 1000,
@@ -105,12 +98,11 @@ async function main() {
     where: { id: { notIn: products.map((product) => product.id) } },
   });
 
-  for (const { id, images, ...product } of products) {
-    const { priceCents, ...content } = product;
+  for (const { id, images, ...content } of products) {
     await prisma.product.upsert({
       where: { id },
       update: content,
-      create: { id, priceCents, ...content },
+      create: { id, priceCents: 0, ...content },
     });
 
     await prisma.$transaction([

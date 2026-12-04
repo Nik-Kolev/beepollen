@@ -19,6 +19,7 @@ import {
   INPUT_ERROR_TEXT,
   LABEL,
 } from "@/components/form-styles";
+import { CITY_ERROR } from "@/lib/checkout-messages";
 import { inPlace } from "@/lib/delivery";
 import {
   CARRIER_NAMES,
@@ -157,7 +158,10 @@ export function OfficeCityPicker({
 
   const listOpen = cityOpen && matchingCities.length > 0;
 
-  function chooseCity(name: string) {
+  const exactCity =
+    cities.find((name) => normalize(name) === normalize(cityQuery)) ?? null;
+
+  function chooseCity(name: string, moveFocus = true) {
     setCity(name);
     setMapWanted(true);
     setCityQuery("");
@@ -166,7 +170,7 @@ export function OfficeCityPicker({
     setBrowsing(false);
     setCityOpen(false);
     setActiveCity(-1);
-    focusTargetRef.current = "offices";
+    focusTargetRef.current = moveFocus ? "offices" : null;
     onSelect?.(null);
     onCityChange?.(name);
   }
@@ -241,6 +245,7 @@ export function OfficeCityPicker({
     if (event.key === "Enter") {
       const name =
         matchingCities[activeCity] ??
+        exactCity ??
         (matchingCities.length === 1 ? matchingCities[0] : null);
 
       if (name) chooseCity(name);
@@ -312,7 +317,7 @@ export function OfficeCityPicker({
   function errorLine(target: ErrorTarget) {
     return error && errorOn === target ? (
       <p id={error.id} className={INPUT_ERROR_TEXT}>
-        {error.message}
+        {target === "city" ? CITY_ERROR : error.message}
       </p>
     ) : null;
   }
@@ -337,10 +342,15 @@ export function OfficeCityPicker({
           ) : (
             <div
               onBlur={(event) => {
-                if (!event.currentTarget.contains(event.relatedTarget)) {
-                  setCityOpen(false);
-                  setActiveCity(-1);
+                if (event.currentTarget.contains(event.relatedTarget)) return;
+
+                if (exactCity) {
+                  chooseCity(exactCity, false);
+                  return;
                 }
+
+                setCityOpen(false);
+                setActiveCity(-1);
               }}
             >
               <label htmlFor={cityId} className={LABEL}>

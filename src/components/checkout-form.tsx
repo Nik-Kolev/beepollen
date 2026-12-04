@@ -35,7 +35,6 @@ import { newIdempotencyKey } from "@/lib/checkout-payload";
 import {
   blockedReason,
   FIELD_ERROR,
-  ORDERING_CLOSED,
   summaryError,
 } from "@/lib/checkout-messages";
 import {
@@ -49,6 +48,7 @@ import {
 } from "@/lib/checkout-draft";
 import { CONSENT_WORDING } from "@/lib/consent";
 import {
+  DELIVERY_SENTENCE,
   deliveryText,
   DISPATCH_NOTE,
   LOCAL_DELIVERY_CITY,
@@ -225,7 +225,6 @@ function FilledCheckout({
   pending,
   formAction,
   onRemove,
-  orderingOpen,
 }: {
   ready: boolean;
   items: CartItem[];
@@ -246,7 +245,6 @@ function FilledCheckout({
   pending: boolean;
   formAction: (formData: FormData) => void;
   onRemove: (slug: string, focusTarget: FocusTarget) => void;
-  orderingOpen: boolean;
 }) {
   const idempotencyKey = useRef<string | null>(null);
   const removeButtons = useRef(new Map<string, HTMLButtonElement>());
@@ -268,11 +266,7 @@ function FilledCheckout({
     .filter((line) => !unavailable.has(line.slug));
   const itemsCents = purchasableTotal(sellable);
   const deliveryMethod = answers.localDelivery ? "LOCAL" : "OFFICE";
-  const delivery = deliveryText(deliveryMethod, 0);
-  const deliveryClass =
-    deliveryMethod === "LOCAL"
-      ? "font-semibold"
-      : "text-ink-soft text-right text-sm";
+  const deliverySentence = DELIVERY_SENTENCE[deliveryMethod];
   const blocked = blockedReason(lines);
   const localTotalCents = itemsCents;
   const totalStillApplies =
@@ -282,11 +276,7 @@ function FilledCheckout({
       ? result.totalCents
       : null;
   const totalCents = changedTotal ?? localTotalCents;
-  const totalText = !ready
-    ? null
-    : totalCents === null
-      ? "TODO: цена"
-      : formatPrice(totalCents);
+  const totalText = ready ? formatPrice(totalCents) : null;
   const [pickerRound, setPickerRound] = useState(0);
   const [deliveryTouched, setDeliveryTouched] = useState(false);
   const totalLine = useRef<HTMLParagraphElement>(null);
@@ -516,9 +506,7 @@ function FilledCheckout({
                   </div>
                   {!withdrawn && !soldOut && (
                     <p className="shrink-0 font-semibold tabular-nums">
-                      {product.priceCents > 0
-                        ? formatPrice(product.priceCents * quantity)
-                        : null}
+                      {formatPrice(product.priceCents * quantity)}
                     </p>
                   )}
                 </li>
@@ -526,14 +514,12 @@ function FilledCheckout({
             })}
           </ul>
 
-          <p className="mt-4 flex items-baseline justify-between gap-4">
-            <span>Доставка</span>
-            <span className={deliveryClass}>{delivery}</span>
-          </p>
-
           <p className="mt-4 hidden items-center justify-between text-lg font-semibold lg:flex">
             <span>Общо</span>
             <span className="text-brand-deep">{totalText}</span>
+          </p>
+          <p className="text-ink-soft mt-1 hidden text-sm lg:block">
+            {deliverySentence}
           </p>
         </section>
 
@@ -753,9 +739,7 @@ function FilledCheckout({
                           </span>
                         </span>
                         <span className="shrink-0 font-semibold tabular-nums">
-                          {product.priceCents > 0
-                            ? formatPrice(product.priceCents * quantity)
-                            : null}
+                          {formatPrice(product.priceCents * quantity)}
                         </span>
                       </div>
                       <div className="mt-1">
@@ -770,10 +754,6 @@ function FilledCheckout({
                       </div>
                     </li>
                   ))}
-                  <li className="flex items-baseline justify-between gap-4">
-                    <span>Доставка</span>
-                    <span className={deliveryClass}>{delivery}</span>
-                  </li>
                 </ul>
               </div>
             )}
@@ -786,27 +766,17 @@ function FilledCheckout({
               <span>Общо</span>
               <span className="text-brand-deep">{totalText}</span>
             </p>
+            <p className="text-ink-soft mt-1 text-sm lg:hidden">
+              {deliverySentence}
+            </p>
 
-            {orderingOpen ? (
-              <button
-                type="submit"
-                disabled={pending || blocked !== null || stillUnavailable}
-                className="bg-action text-action-ink hover:bg-action-hover disabled:bg-placeholder disabled:text-ink-soft mt-4 min-h-14 w-full rounded-full px-6 py-3 text-base leading-snug font-semibold disabled:cursor-not-allowed sm:px-8 sm:text-lg"
-              >
-                {pending ? "Изпращане…" : "Поръчай с плащане при доставка"}
-              </button>
-            ) : (
-              <p className="border-ink mt-4 border-l-4 pl-4 font-medium">
-                {ORDERING_CLOSED} Ако искате да поръчате, обадете се на{" "}
-                <a
-                  href={OWNER_PHONE.href}
-                  className="text-brand-deep whitespace-nowrap underline underline-offset-4"
-                >
-                  {OWNER_PHONE.display}
-                </a>
-                .
-              </p>
-            )}
+            <button
+              type="submit"
+              disabled={pending || blocked !== null || stillUnavailable}
+              className="bg-action text-action-ink hover:bg-action-hover disabled:bg-placeholder disabled:text-ink-soft mt-4 min-h-14 w-full rounded-full px-6 py-3 text-base leading-snug font-semibold disabled:cursor-not-allowed sm:px-8 sm:text-lg"
+            >
+              {pending ? "Изпращане…" : "Поръчай с плащане при доставка"}
+            </button>
 
             {blocked && <p className={ERROR_TEXT}>{blocked}</p>}
           </StepCard>
@@ -830,11 +800,9 @@ function FilledCheckout({
 export function CheckoutForm({
   products,
   offices,
-  orderingOpen,
 }: {
   products: CartProduct[];
   offices: Office[];
-  orderingOpen: boolean;
 }) {
   const { cart, ready, remove, clear } = useCart();
   const [carrier, setCarrier] = useState<CheckoutCarrier | null>(null);
@@ -994,7 +962,6 @@ export function CheckoutForm({
       pending={pending}
       formAction={formAction}
       onRemove={removeLine}
-      orderingOpen={orderingOpen}
     />
   );
 }

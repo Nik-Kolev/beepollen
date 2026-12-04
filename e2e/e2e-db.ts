@@ -52,7 +52,6 @@ function placeInE2eDb(
         env: {
           ...process.env,
           DATABASE_URL: "file:./data/e2e.db",
-          ORDERING_OPEN: "true",
         },
         encoding: "utf8",
         stdio: ["ignore", "pipe", "pipe"],

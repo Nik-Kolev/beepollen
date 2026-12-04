@@ -19,6 +19,7 @@ const CONTENT_SECURITY_POLICY = [
 const nextConfig: NextConfig = {
   output: process.env.BUILD_STANDALONE ? "standalone" : undefined,
   poweredByHeader: false,
+  experimental: { serverSourceMaps: true },
   images: { formats: ["image/avif", "image/webp"] },
   serverExternalPackages: ["@google-analytics/data", "google-auth-library"],
   async headers() {
@@ -26,7 +27,6 @@ const nextConfig: NextConfig = {
       {
         source: "/:path*",
         headers: [
-          { key: "X-Robots-Tag", value: "noindex, nofollow" },
           { key: "Content-Security-Policy", value: CONTENT_SECURITY_POLICY },
           { key: "X-Content-Type-Options", value: "nosniff" },
           {

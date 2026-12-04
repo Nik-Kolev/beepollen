@@ -165,7 +165,7 @@ export function CartContents({ products }: { products: CartProduct[] }) {
                     perUnit
                   />
                 </div>
-                {product.priceCents > 0 && quantity > 1 && (
+                {quantity > 1 && (
                   <p className="text-ink-soft mt-1 text-sm tabular-nums">
                     {quantity} × {formatPrice(product.priceCents)} ={" "}
                     <span className="text-ink font-semibold">
@@ -226,9 +226,7 @@ export function CartContents({ products }: { products: CartProduct[] }) {
       <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
         <p className="text-lg font-semibold">
           Общо:{" "}
-          <span className="text-brand-deep">
-            {totalCents === null ? "TODO: цена" : formatPrice(totalCents)}
-          </span>
+          <span className="text-brand-deep">{formatPrice(totalCents)}</span>
         </p>
 
         {blocked ? (

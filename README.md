@@ -28,7 +28,6 @@ The rest of `.env`:
 
 | Variable                        | Does                                                                                                                                                 |
 | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ORDERING_OPEN`                 | Only `"true"` accepts orders; anything else shows the shop only; rebuild after changing it                                                           |
 | `RESEND_API_KEY`                | Sends the emails through Resend; left empty, nothing is sent                                                                                         |
 | `RESEND_WEBHOOK_SECRET`         | Signing secret of the Resend webhook at `POST /api/webhooks/resend`; empty, every call is refused                                                    |
 | `EMAIL_FROM`                    | Sender address; empty uses Resend's test sender, which delivers only to the Resend account's own address                                             |
@@ -41,6 +40,7 @@ The rest of `.env`:
 | `GA_SERVICE_ACCOUNT_KEY`        | A service account's JSON key, base64 on one line (`base64 -w0 key.json`), with Viewer on that property                                               |
 | `B2_KEY_ID`                     | A Backblaze B2 application key's ID, restricted to the backup bucket; with the next one, `db:backup` uploads each new copy; empty, it keeps it local |
 | `B2_APPLICATION_KEY`            | That key's secret                                                                                                                                    |
+| `SENTRY_DSN`                    | Sends server errors to Sentry, from a project in an organisation created in the EU region; empty, nothing is sent                                    |
 
 ### With Docker
 
@@ -166,5 +166,4 @@ runs out.
 
 ## Hosts
 
-Production is [beepollen.bg](https://beepollen.bg), kept out of search results
-with ordering closed until launch.
+Production is [beepollen.bg](https://beepollen.bg).

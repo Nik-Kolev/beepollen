@@ -13,6 +13,11 @@ export const DISPATCH_NOTE = `${DELIVERY_PERIOD} Ако има промяна, �
 export const COURIER_DELIVERY =
   "по тарифата на куриера, плаща се при получаване";
 
+export const DELIVERY_SENTENCE: Record<DeliveryMethod, string> = {
+  OFFICE: "Доставката е по тарифата на куриера и се плаща при получаване.",
+  LOCAL: `Доставката в гр. ${LOCAL_DELIVERY_CITY} е безплатна.`,
+};
+
 export function deliveryText(
   method: DeliveryMethod,
   deliveryCents: number,

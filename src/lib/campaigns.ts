@@ -4,6 +4,7 @@ import type { EmailMessage } from "@/lib/email/templates";
 import { type Outgoing, type Sent, sendEmail } from "@/lib/email/transport";
 import { EMAIL_WARNING_LIMIT, emailUsage } from "@/lib/email/usage";
 import prisma from "@/lib/prisma";
+import { PUBLISHED } from "@/lib/published";
 import { sofiaToday } from "@/lib/promotions";
 import { isSubscribed, unsubscribeHeaders } from "@/lib/subscriptions";
 
@@ -68,7 +69,7 @@ export async function createCampaign(
           endedAt: null,
           startsOn: { lte: today },
           endsOn: { gte: today },
-          product: { isPublished: true, stock: { not: "NONE" } },
+          product: { ...PUBLISHED, stock: { not: "NONE" } },
         },
       });
       if (running === 0) return { ok: false, code: "PROMOTION_NOT_RUNNING" };
@@ -76,7 +77,7 @@ export async function createCampaign(
       const published = await tx.product.count({
         where: {
           id: { in: campaign.productIds },
-          isPublished: true,
+          ...PUBLISHED,
           stock: { not: "NONE" },
         },
       });

@@ -49,8 +49,8 @@ import { requireAdmin } from "@/lib/admin-session";
 import { DeliveryMethod, deliveryText } from "@/lib/delivery";
 import { formatPrice } from "@/lib/money";
 import {
-  changeText,
-  ORDER_CHANGE_LABEL,
+  editSentence,
+  mismatchSentence,
   parseOrderChanges,
 } from "@/lib/order-change";
 
@@ -70,7 +70,17 @@ const STATUS_BADGE: Record<OrderStatus, string> = {
   cancelled: "bg-ground text-ink-soft ring-line ring-1",
 };
 
-const CLOSED: readonly OrderStatus[] = ["paid", "collected", "cancelled"];
+const STATUS_CARD: Record<OrderStatus, string> = {
+  new: "bg-surface border-action",
+  sent: "bg-surface border-slate",
+  paid: "bg-[color-mix(in_oklab,var(--color-leaf)_10%,var(--color-surface))] border-leaf",
+  returned:
+    "bg-[color-mix(in_oklab,var(--color-error)_10%,var(--color-surface))] border-error",
+  collected:
+    "bg-[color-mix(in_oklab,var(--color-ink-soft)_10%,var(--color-surface))] border-ink-soft",
+  cancelled:
+    "bg-[color-mix(in_oklab,var(--color-ink-soft)_10%,var(--color-surface))] border-ink-soft",
+};
 
 const GUIDE: { status: OrderStatus; text: string }[] = [
   {
@@ -325,7 +335,7 @@ export default async function AdminOrders({
               return (
                 <li key={order.reference}>
                   <article
-                    className={`${CLOSED.includes(status) ? "bg-ground" : "bg-surface"} ring-line rounded-xl p-4 shadow-sm ring-1`}
+                    className={`${STATUS_CARD[status]} ring-line rounded-xl border-l-8 p-4 shadow-sm ring-1`}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -335,7 +345,12 @@ export default async function AdminOrders({
                         <span
                           className={`${STATUS_BADGE[status]} rounded-full px-3 py-0.5 text-sm font-semibold`}
                         >
-                          {ORDER_STATUS_LABEL[status]}
+                          {status === "cancelled" &&
+                          order.withdrawnAt &&
+                          order.cancelledAt &&
+                          order.withdrawnAt <= order.cancelledAt
+                            ? "Отказана от купувача"
+                            : ORDER_STATUS_LABEL[status]}
                         </span>
                       </div>
                       <span className="text-brand-deep text-lg font-semibold tabular-nums">
@@ -509,7 +524,7 @@ export default async function AdminOrders({
                                 <span>
                                   {item.name}{" "}
                                   <span className="text-ink-soft tabular-nums">
-                                    {item.quantity} ×{" "}
+                                    {item.quantity} бр. ×{" "}
                                     {formatPrice(item.unitPriceCents)}
                                   </span>
                                 </span>
@@ -659,9 +674,9 @@ export default async function AdminOrders({
                                           key={index}
                                           className="wrap-anywhere"
                                         >
-                                          {ORDER_CHANGE_LABEL[change.field]}:{" "}
-                                          {changeText(change.from)} →{" "}
-                                          {changeText(change.to)}
+                                          {event.kind === "EDIT"
+                                            ? editSentence(change)
+                                            : mismatchSentence(change)}
                                         </li>
                                       ),
                                     )}

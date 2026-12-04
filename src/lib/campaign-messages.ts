@@ -19,6 +19,7 @@ import {
 import type { EmailMessage } from "@/lib/email/templates";
 import { formatPrice } from "@/lib/money";
 import prisma from "@/lib/prisma";
+import { PUBLISHED } from "@/lib/published";
 import {
   activePromotionQuery,
   promoPriceCents,
@@ -31,7 +32,7 @@ import { unsubscribeUrl } from "@/lib/subscriptions";
 export const RECENT_CAMPAIGN_DAYS = 14;
 export const PREVIEW_UNSUBSCRIBE_URL = `${SITE_URL}/subscription/unsubscribe?token=preview`;
 
-const ON_SALE = { isPublished: true, stock: { not: "NONE" as const } };
+const ON_SALE = { ...PUBLISHED, stock: { not: "NONE" as const } };
 
 function runningOn(today: string) {
   return {

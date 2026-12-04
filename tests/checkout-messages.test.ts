@@ -4,8 +4,6 @@ import { test } from "node:test";
 import {
   blockedReason,
   INCOMPLETE_ORDER,
-  MISSING_PRICE,
-  ORDERING_CLOSED,
   REFUSED,
   SOLD_OUT_LINES,
   summaryError,
@@ -106,7 +104,6 @@ test("a field the form can mark is left to the field, and one it cannot is not",
 
 const IN_STOCK = { product: { priceCents: 2450, stock: "PLENTY" as const } };
 const SOLD_OUT = { product: { priceCents: 2450, stock: "NONE" as const } };
-const UNPRICED = { product: { priceCents: 0, stock: "PLENTY" as const } };
 const WITHDRAWN = {};
 
 test("a basket of priced, in-stock lines is not blocked", () => {
@@ -114,10 +111,7 @@ test("a basket of priced, in-stock lines is not blocked", () => {
 });
 
 test("a line running low is still orderable", () => {
-  assert.equal(
-    blockedReason([{ product: { priceCents: 2450, stock: "LOW" } }]),
-    null,
-  );
+  assert.equal(blockedReason([{ product: { stock: "LOW" } }]), null);
 });
 
 test("a sold-out line blocks the order and says so", () => {
@@ -126,19 +120,4 @@ test("a sold-out line blocks the order and says so", () => {
 
 test("a withdrawn line is named before a sold-out one", () => {
   assert.equal(blockedReason([SOLD_OUT, WITHDRAWN]), WITHDRAWN_LINES);
-});
-
-test("a sold-out line is named before a missing price", () => {
-  assert.equal(blockedReason([UNPRICED, SOLD_OUT]), SOLD_OUT_LINES);
-});
-
-test("an unpriced line blocks the order", () => {
-  assert.equal(blockedReason([IN_STOCK, UNPRICED]), MISSING_PRICE);
-});
-
-test("a closed shop is named as such, not as a generic refusal", () => {
-  assert.equal(
-    summaryError({ ok: false, code: "ORDERING_CLOSED" }, false, false, false),
-    ORDERING_CLOSED,
-  );
 });

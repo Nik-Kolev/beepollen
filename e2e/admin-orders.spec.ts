@@ -598,7 +598,7 @@ test("an edit that takes an order out of the search results leaves focus on the 
   await form
     .getByLabel("Телефон", { exact: true })
     .fill(`0898${randomInt(100_000, 1_000_000)}`);
-  await form.getByRole("button", { name: "Запази" }).click();
+  await form.getByRole("button", { name: "Запази промените" }).first().click();
   await page
     .getByRole("dialog", { name: "Сигурни ли сте?" })
     .getByRole("button", { name: "Да, запази" })

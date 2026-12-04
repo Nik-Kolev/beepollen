@@ -1,7 +1,8 @@
 import { z } from "zod";
 
 import type { ComplaintChannel } from "@/generated/prisma/enums";
-import { ComplaintRemedy } from "@/generated/prisma/enums";
+import type { ComplaintRemedy } from "@/generated/prisma/enums";
+import { OFFERED_REMEDIES } from "@/lib/complaint-messages";
 import {
   contactEmailSchema,
   contactNameSchema,
@@ -10,6 +11,7 @@ import {
   invalidFields,
 } from "@/lib/orders";
 import prisma from "@/lib/prisma";
+import { PUBLISHED } from "@/lib/published";
 import { rateLimitSubject, takeToken, takeTokens } from "@/lib/rate-limit";
 
 export const COMPLAINT_RATE_LIMIT = { limit: 5, windowMs: 10 * 60 * 1000 };
@@ -33,7 +35,7 @@ export const complaintFields = {
   phone: contactPhoneSchema,
   address: z.string().trim().min(5).max(200),
   description: z.string().trim().min(10).max(2000),
-  remedy: z.enum(ComplaintRemedy),
+  remedy: z.enum(OFFERED_REMEDIES),
 };
 
 export const complaintInputSchema = z.object({
@@ -72,7 +74,7 @@ export function publicComplaintResult(
 
 export function listComplaintGoods() {
   return prisma.product.findMany({
-    where: { isPublished: true },
+    where: PUBLISHED,
     orderBy: { id: "asc" },
     select: { slug: true, name: true },
   });
@@ -142,7 +144,7 @@ export async function fileComplaint(
   }
 
   const product = await prisma.product.findUnique({
-    where: { slug: input.product, isPublished: true },
+    where: { slug: input.product, ...PUBLISHED },
     select: { id: true, name: true },
   });
 

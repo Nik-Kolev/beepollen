@@ -13,6 +13,8 @@ export const FIELD_ERROR: Record<string, string> = {
 
 export const CARRIER_ERROR = "Изберете куриер — Еконт или Спиди.";
 
+export const CITY_ERROR = "Изберете град от списъка, после офис в него.";
+
 export const UNKNOWN_OFFICE =
   "Избраният офис вече не фигурира в списъка на куриера. Изберете друг.";
 
@@ -28,13 +30,8 @@ export const WITHDRAWN_LINES =
 export const SOLD_OUT_LINES =
   "Премахнете изчерпаните продукти, за да продължите.";
 
-export const MISSING_PRICE =
-  "Продукт в количката все още няма цена, затова поръчката не може да бъде завършена.";
-
 export const REFUSED =
   "Поръчката не може да бъде приета в момента. Опитайте по-късно.";
-
-export const ORDERING_CLOSED = "Поръчките все още не се приемат.";
 
 export function totalChanged(totalCents: number, shownTotalCents: number) {
   return `Цената се промени, докато поръчвахте. Новата обща сума е ${formatPrice(totalCents)} вместо ${formatPrice(shownTotalCents)}. Натиснете бутона отново, за да поръчате на новата цена.`;
@@ -48,7 +45,6 @@ export function summaryError(
 ) {
   if (!result || result.ok) return null;
   if (result.code === "REJECTED") return REFUSED;
-  if (result.code === "ORDERING_CLOSED") return ORDERING_CLOSED;
   if (result.code === "TOTAL_CHANGED") {
     return totalStillApplies
       ? totalChanged(result.totalCents, result.shownTotalCents)
@@ -66,14 +62,11 @@ export function summaryError(
     : INCOMPLETE_ORDER;
 }
 
-type CheckoutLine = { product?: Pick<CartProduct, "priceCents" | "stock"> };
+type CheckoutLine = { product?: Pick<CartProduct, "stock"> };
 
 export function blockedReason(lines: CheckoutLine[]) {
   if (lines.some((line) => !line.product)) return WITHDRAWN_LINES;
   if (lines.some((line) => !isPurchasable(line))) return SOLD_OUT_LINES;
-  if (lines.some((line) => (line.product?.priceCents ?? 0) <= 0)) {
-    return MISSING_PRICE;
-  }
 
   return null;
 }

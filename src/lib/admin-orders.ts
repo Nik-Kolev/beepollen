@@ -207,10 +207,10 @@ export async function recordOrderStep(
     },
   });
   if (!order) return refuse("refused");
-  if (orderStatus(order) !== expected) return refuse("stale");
   if (order.withdrawnAt && DISPATCH_STEPS.includes(step) && !confirmed) {
     return refuse("withdrawn");
   }
+  if (orderStatus(order) !== expected) return refuse("stale");
 
   const data = stepData(order, step, now);
   if (!data) return refuse("refused");
@@ -367,8 +367,7 @@ export const ORDER_EVENT_LABEL: Record<OrderEventKind, string> = {
   COLLECT: "Прибрана",
   UNDO: "Стъпката е отменена",
   WITHDRAWN: "Заявен отказ от купувача",
-  WITHDRAWAL_UNMATCHED:
-    "Неприет отказ — телефонът или имейлът не съвпаднаха (поръчка → въведено)",
+  WITHDRAWAL_UNMATCHED: "Неприет отказ — телефонът или имейлът не съвпаднаха",
   EDIT: "Данните са редактирани",
 };
 

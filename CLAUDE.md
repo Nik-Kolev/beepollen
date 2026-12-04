@@ -26,7 +26,7 @@ searches for, and Cyrillic in a URL percent-encodes into garbage when shared.
 One light theme: no dark mode, and no extra light shades invented alongside it.
 
 Lorem ipsum stands in for undecided copy, and an explicit `TODO:` string stands
-in for a fact the owner still owes — a price, a VAT number, a food-information field.
+in for a fact the owner still owes — a VAT number, a food-information field.
 The seed and the product pages render them on purpose: they are page content, not
 unfinished code. Never replace one with plausible Bulgarian filler, and never
 invent an origin, certificate or review — plausible text survives to launch
@@ -48,23 +48,26 @@ the dispute bodies and the model withdrawal form are constants in
 render, since ЗЗП чл. 49, ал. 8 has the confirmation repeat all that чл. 47,
 ал. 1 lists.
 
-Prices are the single exception, added because checkout cannot be tested against
-a catalogue that costs nothing. They live in the seed's `TODO_PRICE` object,
-never inline, so every one is deletable in a single edit, and they are deleted at
-launch rather than corrected into real ones. Deleting them changes only a database
-seeded afterwards, since the seed never updates an existing row's price. They differ from one another on
-purpose, since equal prices hide a quantity or subtotal bug. The unpublished
-zero-price draft the tests need is not in the seed:
-`scripts/seed-test-fixtures.ts` adds it to the unit and e2e databases after
-seeding, so it never reaches a database anyone reviews. Ask before inventing a
-number anywhere else.
+Prices belong to the owner, set in the admin: the seed creates a product at
+zero and never changes an existing row's price. A product priced at zero is
+not on sale, whatever `isPublished` says: every shop query filters with
+`PUBLISHED` from `src/lib/published.ts`, so a new product appears only once its
+price is set, and no page has a missing-price state. The tests need prices, so
+`scripts/seed-test-fixtures.ts` sets `TEST_PRICES` in the unit, e2e and
+Lighthouse databases after seeding, together with the unpublished zero-price
+draft, so neither reaches a database anyone reviews; `build:demo`, which the
+Dockerfile runs, never calls it. The test prices differ from one another on
+purpose, since equal prices hide a quantity or subtotal bug. Ask before
+inventing a number anywhere else.
 
 `ABOUT_TEXT` in `src/lib/producers.ts`, the home page's „За нас“, is the
-owner's own text with only its spelling and punctuation fixed: it is never
-reworded, and a sentence he has not explained stays as he wrote it.
+owner's own text with its spelling and punctuation fixed. Its last two
+sentences replace his „Пчелите са напълно независими“, which he explained
+meant his own apiary (3 Dec 2026). It is never reworded unasked, and a
+sentence he has not explained stays as he wrote it.
 
 `LAUNCH_TODOS` in `src/lib/launch-todos.ts` lists every `TODO` still to be
-filled at launch — the publication date, the invented numbers — each item
+filled at launch — empty since the launch on 3 Dec 2026 — each item
 naming its files and the exact `TODO` text it stands for.
 `tests/launch-todos.test.ts` fails when a `TODO` under `src/` or in
 `prisma/seed.ts` is covered by no item, or when an item's text is gone from its
@@ -195,9 +198,9 @@ The admin's „Статистика“ reads GA4's Data API on the server, in
 `src/lib/ga4.ts`, through `GA_PROPERTY_ID` and `GA_SERVICE_ACCOUNT_KEY`; without
 them the page says GA is not connected, which is what the e2e suite sees, so the
 real read is covered only by the unit tests' fake `runReport`. Every range
-starts no earlier than `LAUNCH_DATE` in `src/lib/site.ts`: while it is `null`
-the numbers are labelled pre-launch test traffic, and **setting it at launch**
-hides that traffic without deleting anything in GA.
+starts no earlier than `LAUNCH_DATE` in `src/lib/site.ts`, the launch day,
+3 Dec 2026, which hides earlier test traffic without deleting anything in GA;
+while it was `null` the numbers were labelled pre-launch test traffic.
 `serverExternalPackages` keeps `@google-analytics/data` and
 `google-auth-library` out of the bundle: bundled, the client fails to encode
 every request ("toProto3JSON: don't know how to convert value"), which only a
@@ -244,7 +247,10 @@ and may have no email — then `/admin/complaints/[id]` prints the document and
 the act for the buyer, since чл. 47 wants both handed over, not read out. `/admin/complaints` decides each one once — the write
 matches both timestamps still empty — and emails the buyer's copy of the act
 or the refusal with its reason. Complaints are kept 5 years under that legal
-obligation, so `eraseCustomer` leaves them.
+obligation, so `eraseCustomer` leaves them. Both forms offer only
+`OFFERED_REMEDIES`, replacement or a refund: the owner dropped a price
+reduction on 3 Dec 2026, told the buyer may ask for one when replacement
+fails. `REMEDY_LABEL` keeps its label for complaints filed before.
 
 The header bee buzzes on a counter only `add` bumps, so a stepper change or
 another tab's write never sets it off. The add button's green window is locked by
@@ -325,33 +331,21 @@ needed it — the same goes for a config change that exists only to make a featu
 run. A commit is something that can be reverted on its own without breaking
 anything else.
 
-## Showcase
+## Security headers
 
-`next.config.ts` sets `X-Robots-Tag: noindex, nofollow` on every route, because
-the site is a showcase until launch. **Remove it at launch, with the banner
-below.**
-
-The same `headers()` sets the security headers, a Content Security Policy
+`headers()` in `next.config.ts` sets the security headers, a Content Security Policy
 among them. It allows `'unsafe-inline'` scripts: every prerendered page carries
 Next's own inline payload scripts, different per page, so no hash list can
 cover them, and nonces would render every page on request and lose the
 prerendering. A new external host — a script, an image, a fetch — is added to
 the policy in the same change, or the browser blocks it;
 `e2e/security-headers.spec.ts` walks the pages and fails on any violation. The
-browser's Zod modules import `z` from `src/lib/zod.ts`, which sets `jitless`:
-otherwise Zod probes `new Function` on its first parse, and the policy reports
-that as a blocked `eval`.
-
-Until ordering opens, the site is a showcase: `ShowcaseBanner` sits above the
-header of every shop page, and `placeOrder` refuses everything unless
-`ORDERING_OPEN` is exactly `"true"`, before validation and before the rate
-limiter. Only the tests and `db:sample-orders` set it — Playwright's
-`webServer.env`, the e2e helper that places orders, `scripts/test-unit.mjs`
-and the sample-order script itself — so every host starts
-closed, and a reused local server started without it fails every checkout spec.
-The checkout reads it at build time to swap its submit button for a notice, and
-the order service at request time. **Delete the banner, the variable and both
-checks together at launch**; they are not a switch to keep.
+browser's Zod modules — `cart.ts` and `checkout-draft.ts` — import `z` from
+`src/lib/zod-mini.ts`, and the server's from `src/lib/zod.ts`; both set
+`jitless`: otherwise Zod probes `new Function` on its first parse, and the
+policy reports that as a blocked `eval`. The browser's are `zod/mini` because
+the header's cart reads the cart on every page, and full Zod added 89 kB gzip
+to each; a module the browser loads never imports `src/lib/zod.ts`.
 
 `SITE_URL` in `src/lib/site.ts` is `https://beepollen.bg`, the production
 host, and `metadataBase` resolves every canonical and Open Graph URL against it.
@@ -383,9 +377,7 @@ only when its value stops being `TODO:`.
 
 The product page's JSON-LD carries `offers` with the price the database holds
 today, a promotion's included. Production's prices are the owner's own, set in
-the admin; a database seeded from `TODO_PRICE` publishes those invented ones,
-which only the `noindex` showcase keeps out of search until launch deletes
-them. A product whose price is still zero carries no `offers`.
+the admin.
 
 ## Email
 
@@ -498,6 +490,17 @@ compact list since a restock names one or two products. The owner's
 text is escaped and split into paragraphs on blank lines, and a product photo is
 the product's first image loaded from `SITE_URL`, like the emblem.
 
+## Error reporting
+
+`@sentry/nextjs` runs on the server only, and only while `SENTRY_DSN` is set,
+so dev and the tests send nothing. It captures every `console.error` with its
+arguments, so a new one that logs personal data goes into `/privacy` in the
+same change. Auth.js's logger drops the errors any visitor can cause — an
+unknown action or provider, a forged session cookie — since each would spend
+the free plan's quota; a new such type joins `VISITOR_AUTH_ERRORS`. Source maps
+are not uploaded, so a stack in Sentry points at minified chunks and the real
+line is read in the container's log.
+
 ## Orders
 
 `placeOrder` in `src/lib/orders.ts` is the trust boundary. Only a slug and a
@@ -595,7 +598,9 @@ price that can be read exactly without an account (decided 1 Dec 2026).
 cash-on-delivery fee or any other surcharge (decided 21 Nov 2026). The column
 stays because orders placed before carry a price; `deliveryText` in
 `src/lib/delivery.ts` shows that price when it is above zero and otherwise
-„Безплатна“ or the courier's tariff by method, everywhere delivery is shown.
+„Безплатна“ or the courier's tariff by method, everywhere delivery is shown
+but the checkout, which has no delivery row and says `DELIVERY_SENTENCE`
+under the total instead.
 
 A `Promotion` lowers one product's price, as a percentage or a fixed price, from
 `startsOn` to `endsOn` inclusive — calendar days in `Europe/Sofia`, stored as
@@ -700,8 +705,8 @@ still stores the address as it arrived.
 The catalogue the page hands the browser is the one the build saw, since the
 route is prerendered. A product unpublished, sold out or zeroed after that build
 still looks buyable, so `UNAVAILABLE_ITEMS` from the order service is an expected
-answer rather than a race — the page's own withdrawn and missing-price guards
-only catch what the build already knew.
+answer rather than a race — the page's own withdrawn and sold-out guards only
+catch what the build already knew.
 
 A price changed the same way is caught by `shownTotalCents`, the total the
 form displayed: `placeOrder` answers `TOTAL_CHANGED` when it differs, before
@@ -745,6 +750,13 @@ Drawing every office's pin at country zoom on load cost the checkout about 130 m
 Total Blocking Time and failed the Lighthouse performance gate, for pins that
 were all dimmed and unclickable anyway.
 
+The city list hangs over the sections below the picker. `Reveal`, which folds
+the picker away for Попово, clips its content only while it animates and turns
+its overflow visible once open, or the list is cut off at the picker's edge. A
+city typed out in full is chosen when focus leaves the field, or on Enter,
+without moving focus: left unchosen, it showed no office field and an error
+asking for an office.
+
 The city field is a combobox: its suggestions are `li role="option"` rather than
 buttons, since a button inside an option is not valid, and the active one is
 tracked with `aria-activedescendant` so the keyboard never tabs through
@@ -770,7 +782,9 @@ An office's `name` is not its heading. The heading is „Офис“ and
 only the city keeps it — and recases Speedy's all-caps names: first word
 capitalised, common nouns and titles lower case, everything else kept as a
 proper name. Its word lists are hand-made from the snapshot, so a sync can
-bring a name they read wrongly. Econt reports no settlement type — there is no
+bring a name they read wrongly. Speedy names two towns „Бяла“ alike and tells
+them apart only in the office name, so `speedyCity` appends the area from
+`TOWN_AREAS`, as Econt's `Бяла, Русенско` does; a new such pair joins it. Econt reports no settlement type — there is no
 way to write `гр.` or `с.` correctly, and the list holds villages. The directions link omits `origin` so Google Maps starts from the
 visitor's own location. An office with no coordinates is listed but not
 mapped, and its directions link uses the address.
@@ -899,7 +913,15 @@ Each step, an undo included, also writes an `OrderEvent` with the admin's
 email, inside the same transaction and only when the compare-and-set wrote, so
 a stale or doubled step leaves no trace; placing and withdrawing write one too.
 The events are the card's history, never its status, which still comes from
-the timestamps.
+the timestamps. An edit's or an unmatched withdrawal's `changes` read as one
+sentence each, through `editSentence` and `mismatchSentence` in
+`src/lib/order-change.ts`; the stored entries keep their from/to shape.
+
+A withdrawal on an order not yet sent also sets `cancelledAt`, in the same
+transaction, so the order closes on its own; undo reopens it, and a dispatch
+step is then refused as `withdrawn` until confirmed. That refusal is checked
+before the stale one, so a card still showing the order as new names the
+withdrawal. A withdrawal after dispatch leaves the order open for its return.
 Cancel, return and undo open a native `<dialog>` naming the order, the buyer and
 the status it will move to, with the cancel button focused; `undoTarget` is the
 single source for that destination, so the dialog and the server cannot disagree. A failed step does not refresh the page, so the card stays
@@ -955,7 +977,10 @@ support standalone output and warns at startup.
 
 The standalone `server.js` does **not** serve `public/` or `.next/static`. The
 Dockerfile copies both in explicitly — drop either and the site still returns
-200, with no styling.
+200, with no styling. Standalone output also drops most server source maps, so
+the runner copies `.next/server` whole over it: with `serverSourceMaps` and
+`NODE_OPTIONS=--enable-source-maps`, that is what puts the real file and line
+in the container's log.
 
 `compose.prod.yaml` starts the `runner` image only after a one-off `migrate`
 service, built from `builder` because the standalone output has no Prisma CLI,
@@ -1199,6 +1224,11 @@ CI and the Dockerfile's `deps` stage install with
 `npm ci --strict-allow-scripts`, which fails the install when a package's
 install script is not covered by `allowScripts`. Without the flag npm runs the
 unreviewed script anyway and only prints a notice, so the run stays green.
+
+`overrides` forces `effect` 3.22.6 under `@prisma/config`, which pins 3.20.0
+exactly and so carries a ReDoS advisory fixed only after 3.22.0. Prisma's
+CLI — generate, migrate, seed — is the only user. **Remove the override once a
+Prisma release depends on `effect` above 3.22.0.**
 
 Dependabot watches the `github-actions` ecosystem only. npm version updates stay
 off until the lint and test tooling is settled, so the bot cannot reopen a

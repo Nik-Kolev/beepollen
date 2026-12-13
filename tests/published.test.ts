@@ -50,7 +50,10 @@ test("a published product priced at zero has no product page", async () => {
 
 test("a published product priced at zero is no longer named as another size of its group", async () => {
   assert.deepEqual(
-    await listPublishedVariantSlugs("Пчелен прашец", "pchelen-prashets-500g"),
+    await listPublishedVariantSlugs(
+      "pchelen-prashets",
+      "pchelen-prashets-500g",
+    ),
     [],
   );
 });

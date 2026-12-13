@@ -94,14 +94,18 @@ export function productJsonLd(
     },
   };
 
-  if (product.productGroup === null || otherVariantSlugs.length === 0) {
+  if (
+    product.productGroup === null ||
+    product.productGroupName === null ||
+    otherVariantSlugs.length === 0
+  ) {
     return { "@context": "https://schema.org", ...item, brand: BRAND };
   }
 
   return {
     "@context": "https://schema.org",
     "@type": "ProductGroup",
-    name: product.productGroup,
+    name: product.productGroupName,
     description: product.summary,
     brand: BRAND,
     productGroupID: product.productGroup,

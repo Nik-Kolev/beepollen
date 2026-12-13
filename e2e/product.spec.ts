@@ -156,6 +156,7 @@ test("the product page describes its pack as one size of a product group", async
     "@type": "ProductGroup",
     name: "Пчелен прашец",
     brand: { "@type": "Brand", name: SHOP_NAME },
+    productGroupID: "pchelen-prashets",
     variesBy: "https://schema.org/size",
   });
   const [variant, ...others] = jsonLd.hasVariant;

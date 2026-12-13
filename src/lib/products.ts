@@ -80,6 +80,7 @@ export const getPublishedProductBySlug = cache(async (slug: string) => {
       seoTitle: true,
       seoDescription: true,
       productGroup: true,
+      productGroupName: true,
       priceCents: true,
       stock: true,
       netWeightGrams: true,

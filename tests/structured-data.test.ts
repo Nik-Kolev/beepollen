@@ -14,6 +14,8 @@ after(async () => {
   await prisma.$disconnect();
 });
 
+const GROUP = "pchelen-prashets";
+
 async function smallPack() {
   const product = await getPublishedProductBySlug("pchelen-prashets-500g");
   assert.ok(product);
@@ -57,18 +59,30 @@ test("a pack is sized in grams below a whole kilogram and in kilograms from one"
 
 test("the seeded packs name each other as the other sizes of their group", async () => {
   assert.deepEqual(
-    await listPublishedVariantSlugs("Пчелен прашец", "pchelen-prashets-500g"),
+    await listPublishedVariantSlugs(GROUP, "pchelen-prashets-500g"),
     ["pchelen-prashets-1kg"],
   );
   assert.deepEqual(
-    await listPublishedVariantSlugs("Пчелен прашец", "pchelen-prashets-1kg"),
+    await listPublishedVariantSlugs(GROUP, "pchelen-prashets-1kg"),
     ["pchelen-prashets-500g"],
   );
 });
 
+test("every product group's ID is one Google takes: latin letters, digits, dashes and underscores, 50 at most", async () => {
+  const grouped = await prisma.product.findMany({
+    where: { productGroup: { not: null } },
+    select: { productGroup: true },
+  });
+
+  assert.ok(grouped.length > 0);
+  for (const { productGroup } of grouped) {
+    assert.match(productGroup ?? "", /^[A-Za-z0-9_-]{1,50}$/);
+  }
+});
+
 test("a product on sale in another group, or in none, is never named as a size of this one", async () => {
   const outsiders = await Promise.all(
-    [null, "Друга група"].map((productGroup) =>
+    [null, "druga-grupa"].map((productGroup) =>
       prisma.product.create({
         data: {
           slug: `outside-group-${randomUUID()}`,
@@ -85,7 +99,7 @@ test("a product on sale in another group, or in none, is never named as a size o
 
   try {
     assert.deepEqual(
-      await listPublishedVariantSlugs("Пчелен прашец", "pchelen-prashets-500g"),
+      await listPublishedVariantSlugs(GROUP, "pchelen-prashets-500g"),
       ["pchelen-prashets-1kg"],
     );
   } finally {
@@ -104,7 +118,7 @@ test("a pack with other sizes on sale is a product group: itself in full, the ot
     name: "Пчелен прашец",
     description: product.summary,
     brand: BRAND,
-    productGroupID: "Пчелен прашец",
+    productGroupID: GROUP,
     variesBy: "https://schema.org/size",
     hasVariant: [
       expectedVariant(product.summary),
@@ -113,7 +127,7 @@ test("a pack with other sizes on sale is a product group: itself in full, the ot
   });
 });
 
-test("a pack with no other size on sale, or with no group, is a plain product", async () => {
+test("a pack with no other size on sale, or with no group or group name, is a plain product", async () => {
   const product = await smallPack();
   const plain = {
     "@context": "https://schema.org",
@@ -124,6 +138,12 @@ test("a pack with no other size on sale, or with no group, is a plain product", 
   assert.deepEqual(productJsonLd(product, []), plain);
   assert.deepEqual(
     productJsonLd({ ...product, productGroup: null }, ["pchelen-prashets-1kg"]),
+    plain,
+  );
+  assert.deepEqual(
+    productJsonLd({ ...product, productGroupName: null }, [
+      "pchelen-prashets-1kg",
+    ]),
     plain,
   );
 });

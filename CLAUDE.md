@@ -386,10 +386,13 @@ unopened-only rule schema.org has no value for. A product's `seoTitle` and
 and summary, while its share preview keeps the name and summary on purpose; the
 seed's snippets name the carriers and cash on delivery, so they change with
 `CHECKOUT_CARRIERS` or the payment method. Products sharing a `productGroup` are
-sizes of one product: each page repeats the whole `ProductGroup`, its own pack
-in full and the other published sizes by URL alone, as Google's format for
-variants on separate pages requires, and a product with no other size on sale
-is a plain `Product`. Each pack's offer carries the price the database holds
+sizes of one product. That value is the group's ID, written like a slug, since
+Google's Rich Results Test flags „Пчелен прашец“ as an invalid `productGroupID`;
+`productGroupName` is the group's name. Each page repeats the whole
+`ProductGroup`, its own pack in full and the other published sizes by URL
+alone, as Google's format for variants on separate pages requires, and a
+product with no other size on sale, or no group name, is a plain `Product`.
+Each pack's offer carries the price the database holds
 today, a promotion's included. Production's prices are the owner's own, set in
 the admin.
 

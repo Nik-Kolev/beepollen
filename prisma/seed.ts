@@ -16,7 +16,7 @@ const DESCRIPTION = [
   ].join("\n"),
 ].join("\n\n");
 
-const PRODUCT_GROUP = "Пчелен прашец";
+const PRODUCT_GROUP = { id: "pchelen-prashets", name: "Пчелен прашец" };
 
 function seoDescription(pack: string) {
   return `Био пчелен прашец (полен), пакет ${pack}, от собствения ни пчелин край Попово. Доставка до офис на Еконт или Спиди в цялата страна, плащане с наложен платеж.`;
@@ -41,7 +41,8 @@ const products = [
     variety: null,
     seoTitle: "Био пчелен прашец 500 г",
     seoDescription: seoDescription("500 г"),
-    productGroup: PRODUCT_GROUP,
+    productGroup: PRODUCT_GROUP.id,
+    productGroupName: PRODUCT_GROUP.name,
     sortOrder: 0,
     isPublished: true,
     netWeightGrams: 500,
@@ -63,7 +64,8 @@ const products = [
     variety: null,
     seoTitle: "Био пчелен прашец 1 кг",
     seoDescription: seoDescription("1 кг"),
-    productGroup: PRODUCT_GROUP,
+    productGroup: PRODUCT_GROUP.id,
+    productGroupName: PRODUCT_GROUP.name,
     sortOrder: 1,
     isPublished: true,
     netWeightGrams: 1000,

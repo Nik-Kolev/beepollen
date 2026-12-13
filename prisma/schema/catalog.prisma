@@ -16,6 +16,10 @@ model Product {
   sortOrder   Int        @default(0)
   isPublished Boolean    @default(false)
 
+  seoTitle       String?
+  seoDescription String?
+  productGroup   String?
+
   netWeightGrams Int?
   composition    String?
   origin         String?

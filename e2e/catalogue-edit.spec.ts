@@ -171,7 +171,7 @@ test("a promotion started today shows the struck regular price on every shop pag
     (await page.locator('script[type="application/ld+json"]').textContent()) ??
       "",
   );
-  expect(jsonLd.offers).toMatchObject({
+  expect(jsonLd.hasVariant[0].offers).toMatchObject({
     price: "36.72",
     priceValidUntil: tomorrow,
   });

@@ -3,25 +3,12 @@ import type { Metadata } from "next";
 import { AboutProducers } from "@/components/about-producers";
 import { Container } from "@/components/container";
 import { ProductCard } from "@/components/product-card";
-import { LOCAL_DELIVERY_CITY } from "@/lib/delivery";
 import { listPublishedProducts } from "@/lib/products";
-import { OWNER_PHONE, SITE_URL } from "@/lib/site";
+import { SHOP_JSON_LD } from "@/lib/structured-data";
 
 export const metadata: Metadata = {
+  title: "Био пчелен прашец и мед",
   alternates: { canonical: "/" },
-};
-
-const SHOP_JSON_LD = {
-  "@context": "https://schema.org",
-  "@type": "OnlineStore",
-  name: "Пчелни продукти Д & Н Димитрови",
-  url: SITE_URL,
-  telephone: OWNER_PHONE.href.replace("tel:", ""),
-  address: {
-    "@type": "PostalAddress",
-    addressLocality: LOCAL_DELIVERY_CITY,
-    addressCountry: "BG",
-  },
 };
 
 export default async function Home() {

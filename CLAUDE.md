@@ -30,7 +30,9 @@ in for a fact the owner still owes — a VAT number, a food-information field.
 The seed and the product pages render them on purpose: they are page content, not
 unfinished code. Never replace one with plausible Bulgarian filler, and never
 invent an origin, certificate or review — plausible text survives to launch
-unnoticed, and Lorem ipsum and `TODO:` cannot.
+unnoticed, and Lorem ipsum and `TODO:` cannot. Since the launch no page the
+sitemap lists may carry Lorem ipsum — `e2e/seo.spec.ts` fails on one — so copy
+still undecided there is asked for, not stood in for.
 
 The owner's phone is a real fact he supplied and lives once, as `OWNER_PHONE` in
 `src/lib/site.ts`; every page that shows it reads it from there. The shop's
@@ -46,7 +48,8 @@ standard delivery back. That, the withdrawal terms the confirmation repeats,
 the dispute bodies and the model withdrawal form are constants in
 `src/lib/withdrawal-terms.ts`, which `/terms` and the order confirmation both
 render, since ЗЗП чл. 49, ал. 8 has the confirmation repeat all that чл. 47,
-ал. 1 lists.
+ал. 1 lists. The home page's JSON-LD repeats the 14 days, the buyer-paid return
+and the unopened-only rule by hand, so a change to them changes it too.
 
 Prices belong to the owner, set in the admin: the seed creates a product at
 zero and never changes an existing row's price. A product priced at zero is
@@ -371,11 +374,22 @@ rendered from those components, so a redrawn bee or emblem means new icons.
 stay crawlable on purpose: their `noindex` meta is what keeps them out of search,
 and a crawler barred by `robots.txt` never reads it. Both
 build their URLs from `SITE_URL`. A new public page joins the sitemap's list in
-the same change. The home page's `OnlineStore` JSON-LD carries only facts the
-owner has confirmed — the name, `OWNER_PHONE` and Попово — and gains a field
-only when its value stops being `TODO:`.
+the same change. It carries no `lastmod`: the seed rewrites every product on
+every deploy, so `updatedAt` dates the deploy, not a change.
 
-The product page's JSON-LD carries `offers` with the price the database holds
+The JSON-LD lives in `src/lib/structured-data.ts`. The home page's is a
+`WebSite` naming the shop, for Google's site name, and an `OnlineStore` holding
+only facts the site prints — name, phone, email, street, the emblem as logo and
+the withdrawal terms as return policy, whose `NewCondition` stands for the
+unopened-only rule schema.org has no value for. A product's `seoTitle` and
+`seoDescription` are its tab title and search snippet, falling back to its name
+and summary, while its share preview keeps the name and summary on purpose; the
+seed's snippets name the carriers and cash on delivery, so they change with
+`CHECKOUT_CARRIERS` or the payment method. Products sharing a `productGroup` are
+sizes of one product: each page repeats the whole `ProductGroup`, its own pack
+in full and the other published sizes by URL alone, as Google's format for
+variants on separate pages requires, and a product with no other size on sale
+is a plain `Product`. Each pack's offer carries the price the database holds
 today, a promotion's included. Production's prices are the owner's own, set in
 the admin.
 

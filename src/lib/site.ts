@@ -22,10 +22,15 @@ export const LAUNCH_DATE: string | null = "2026-12-03";
 
 export const CONTACT_EMAIL = "beepollenbg@gmail.com";
 
+const SELLER_CITY = "Попово";
+const SELLER_STREET = "ул. „Сан Стефано“ 10";
+
 export const SELLER = {
   name: "Димитър Димитров",
   status: "регистриран земеделски производител",
-  address: "гр. Попово, ул. „Сан Стефано“ 10",
+  city: SELLER_CITY,
+  street: SELLER_STREET,
+  address: `гр. ${SELLER_CITY}, ${SELLER_STREET}`,
   eik: "179940540",
 };
 
@@ -33,3 +38,5 @@ export const OWNER_PHONE = {
   display: "0893 868 656",
   href: "tel:+359893868656",
 };
+
+export const SHOP_DESCRIPTION = `Био пчелен прашец (полен) и мед от собствения ни пчелин край Попово. Прашецът се поръчва онлайн, а за мед се обадете на ${OWNER_PHONE.display}.`;

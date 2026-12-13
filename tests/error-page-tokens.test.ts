@@ -8,6 +8,7 @@ const FILES = [
   "src/app/global-error.tsx",
   "src/app/not-found.tsx",
   "src/app/(shop)/not-found.tsx",
+  "src/components/error-help.tsx",
   "src/components/not-found-content.tsx",
   "src/components/retry-button.tsx",
 ];

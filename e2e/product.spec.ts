@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
 import { ORGANIC } from "@/lib/organic";
-import { SELLER } from "@/lib/site";
+import { SELLER, SHOP_NAME, SITE_URL } from "@/lib/site";
 import { productPhotoTransitionName } from "@/lib/view-transition";
 
 const PUBLISHED_SLUG = "pchelen-prashets-500g";
@@ -94,7 +94,11 @@ test("the product page serves its data", async ({ page }) => {
 
   expect(response?.status()).toBe(200);
   await expect(page).toHaveTitle(
-    "Пчелен прашец 500 г | Пчелни продукти Д & Н Димитрови",
+    "Био пчелен прашец 500 г | Пчелни продукти Д & Н Димитрови",
+  );
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+    "content",
+    "Био пчелен прашец (полен), пакет 500 г, от собствения ни пчелин край Попово. Доставка до офис на Еконт или Спиди в цялата страна, плащане с наложен платеж.",
   );
 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
@@ -138,7 +142,7 @@ test("the gallery swaps the main image", async ({ page }) => {
   await expect(bagThumbnail).toHaveAttribute("aria-pressed", "false");
 });
 
-test("the product page carries valid Product structured data", async ({
+test("the product page describes its pack as one size of a product group", async ({
   page,
 }) => {
   await page.goto(`/products/${PUBLISHED_SLUG}`);
@@ -148,16 +152,27 @@ test("the product page carries valid Product structured data", async ({
     .textContent();
   const jsonLd = JSON.parse(raw ?? "");
 
-  expect(jsonLd["@type"]).toBe("Product");
-  expect(jsonLd.name).toBe("Пчелен прашец 500 г");
-  expect(jsonLd.image).toHaveLength(2);
-  expect(jsonLd.weight).toMatchObject({ value: 500, unitCode: "GRM" });
-  expect(jsonLd.offers).toMatchObject({
+  expect(jsonLd).toMatchObject({
+    "@type": "ProductGroup",
+    name: "Пчелен прашец",
+    brand: { "@type": "Brand", name: SHOP_NAME },
+    variesBy: "https://schema.org/size",
+  });
+  const [variant, ...others] = jsonLd.hasVariant;
+  expect(variant["@type"]).toBe("Product");
+  expect(variant.name).toBe("Пчелен прашец 500 г");
+  expect(variant.size).toBe("500 г");
+  expect(variant.image).toHaveLength(2);
+  expect(variant.weight).toMatchObject({ value: 500, unitCode: "GRM" });
+  expect(variant.offers).toMatchObject({
     "@type": "Offer",
     price: "24.50",
     priceCurrency: "EUR",
     availability: "https://schema.org/InStock",
   });
+  expect(others).toEqual([
+    { url: `${SITE_URL}/products/pchelen-prashets-1kg` },
+  ]);
 });
 
 test("a pack lighter than a kilogram shows its price per kilogram on its card and page; the kilogram pack does not", async ({

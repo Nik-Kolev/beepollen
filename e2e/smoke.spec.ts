@@ -4,7 +4,9 @@ test("the homepage serves its shell", async ({ page }) => {
   const response = await page.goto("/");
 
   expect(response?.status()).toBe(200);
-  await expect(page).toHaveTitle("Пчелни продукти Д & Н Димитрови");
+  await expect(page).toHaveTitle(
+    "Био пчелен прашец и мед | Пчелни продукти Д & Н Димитрови",
+  );
   await expect(page.locator("html")).toHaveAttribute("lang", "bg");
 
   await expect(page.getByRole("banner")).toBeVisible();

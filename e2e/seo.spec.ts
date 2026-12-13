@@ -1,6 +1,12 @@
 import { expect, test } from "@playwright/test";
 
-import { SHOP_NAME, SITE_URL } from "@/lib/site";
+import {
+  CONTACT_EMAIL,
+  SELLER,
+  SHOP_DESCRIPTION,
+  SHOP_NAME,
+  SITE_URL,
+} from "@/lib/site";
 
 test("robots.txt keeps crawlers out of the admin only, and names the sitemap", async ({
   request,
@@ -112,21 +118,84 @@ test("the home page names itself as canonical", async ({ page }) => {
   );
 });
 
-test("the home page describes the shop with verified facts only", async ({
+test("the home page describes the site and the shop with verified facts only", async ({
   page,
+  request,
 }) => {
   await page.goto("/");
 
   const raw = await page
     .locator('script[type="application/ld+json"]')
     .textContent();
-  const shop = JSON.parse(raw ?? "");
+  const graph: { "@type": string }[] = JSON.parse(raw ?? "")["@graph"];
+  const node = (type: string) => graph.find((item) => item["@type"] === type);
 
-  expect(shop).toMatchObject({
-    "@type": "OnlineStore",
-    name: "Пчелни продукти Д & Н Димитрови",
+  expect(node("WebSite")).toMatchObject({
+    name: SHOP_NAME,
+    alternateName: ["beepollen.bg", "Д & Н Димитрови"],
+    url: `${SITE_URL}/`,
+  });
+  expect(node("OnlineStore")).toMatchObject({
+    name: SHOP_NAME,
+    logo: `${SITE_URL}/apple-icon.png`,
+    email: CONTACT_EMAIL,
     telephone: "+359893868656",
-    address: { addressLocality: "Попово", addressCountry: "BG" },
+    address: {
+      streetAddress: SELLER.street,
+      addressLocality: "Попово",
+      addressCountry: "BG",
+    },
+    hasMerchantReturnPolicy: {
+      "@type": "MerchantReturnPolicy",
+      applicableCountry: "BG",
+      returnPolicyCategory:
+        "https://schema.org/MerchantReturnFiniteReturnWindow",
+      merchantReturnDays: 14,
+      returnMethod: "https://schema.org/ReturnByMail",
+      returnFees: "https://schema.org/ReturnFeesCustomerResponsibility",
+      itemCondition: "https://schema.org/NewCondition",
+      merchantReturnLink: `${SITE_URL}/terms#withdrawal`,
+    },
   });
   expect(raw).not.toContain("TODO");
+
+  const logo = await request.get("/apple-icon.png");
+  expect(logo.status()).toBe(200);
+  expect(logo.headers()["content-type"]).toBe("image/png");
+});
+
+test("the home page tells search results and shared links what the shop sells", async ({
+  page,
+}) => {
+  await page.goto("/");
+
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+    "content",
+    SHOP_DESCRIPTION,
+  );
+  await expect(page.locator('meta[property="og:description"]')).toHaveAttribute(
+    "content",
+    SHOP_DESCRIPTION,
+  );
+});
+
+test("no page in the sitemap carries placeholder text, in its description or anywhere else", async ({
+  page,
+  request,
+}) => {
+  const body = await (await request.get("/sitemap.xml")).text();
+  const paths = [...body.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
+    ([, url]) => new URL(url).pathname,
+  );
+  expect(paths.length).toBeGreaterThan(0);
+
+  for (const path of paths) {
+    await page.goto(path);
+
+    const description = await page
+      .locator('meta[name="description"]')
+      .getAttribute("content");
+    expect(description, path).toBeTruthy();
+    expect(await page.content(), path).not.toMatch(/lorem|ipsum/i);
+  }
 });

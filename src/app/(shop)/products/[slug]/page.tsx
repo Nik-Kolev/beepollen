@@ -11,8 +11,10 @@ import { ProductPrice } from "@/components/product-price";
 import {
   getPublishedProductBySlug,
   listPublishedProductSlugs,
+  listPublishedVariantSlugs,
 } from "@/lib/products";
-import { OPEN_GRAPH, SELLER, SITE_URL } from "@/lib/site";
+import { OPEN_GRAPH, SELLER } from "@/lib/site";
+import { productJsonLd } from "@/lib/structured-data";
 
 export async function generateStaticParams() {
   const products = await listPublishedProductSlugs();
@@ -32,8 +34,8 @@ export async function generateMetadata({
   const path = `/products/${product.slug}`;
 
   return {
-    title: product.name,
-    description: product.summary,
+    title: product.seoTitle ?? product.name,
+    description: product.seoDescription ?? product.summary,
     alternates: { canonical: path },
     openGraph: {
       ...OPEN_GRAPH,
@@ -70,34 +72,12 @@ export default async function ProductPage({
     (row): row is [string, string] => row[1] !== null,
   );
 
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Product",
-    name: product.name,
-    description: product.summary,
-    image: product.images.map((image) => new URL(image.path, SITE_URL).href),
-    ...(product.netWeightGrams !== null && {
-      weight: {
-        "@type": "QuantitativeValue",
-        value: product.netWeightGrams,
-        unitCode: "GRM",
-      },
-    }),
-    offers: {
-      "@type": "Offer",
-      url: new URL(`/products/${product.slug}`, SITE_URL).href,
-      price: (product.priceCents / 100).toFixed(2),
-      priceCurrency: "EUR",
-      ...(product.promotionEndsOn && {
-        priceValidUntil: product.promotionEndsOn,
-      }),
-      availability:
-        product.stock === "NONE"
-          ? "https://schema.org/OutOfStock"
-          : "https://schema.org/InStock",
-      itemCondition: "https://schema.org/NewCondition",
-    },
-  };
+  const jsonLd = productJsonLd(
+    product,
+    product.productGroup === null
+      ? []
+      : await listPublishedVariantSlugs(product.productGroup, product.slug),
+  );
 
   return (
     <Container>

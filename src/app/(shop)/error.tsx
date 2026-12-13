@@ -3,8 +3,8 @@
 import Link from "next/link";
 
 import { Container } from "@/components/container";
+import { ErrorHelp } from "@/components/error-help";
 import { RetryButton } from "@/components/retry-button";
-import { OWNER_PHONE } from "@/lib/site";
 
 export default function Error({ retry }: { retry: () => void }) {
   return (
@@ -13,17 +13,7 @@ export default function Error({ retry }: { retry: () => void }) {
         <h1 className="font-head text-2xl font-semibold sm:text-3xl">
           Възникна грешка
         </h1>
-        <p className="text-ink-soft max-w-prose">
-          Нещо се обърка от наша страна. Опитайте отново след малко. Ако
-          проблемът продължи, обадете се на{" "}
-          <a
-            href={OWNER_PHONE.href}
-            className="text-brand-deep font-medium whitespace-nowrap underline underline-offset-4"
-          >
-            {OWNER_PHONE.display}
-          </a>{" "}
-          и ще ви помогнем по телефона.
-        </p>
+        <ErrorHelp />
         <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
           <RetryButton onClick={retry} />
           <Link

@@ -8,6 +8,7 @@ import {
   listPublishedProducts,
   listPublishedProductsForCart,
   listPublishedProductSlugs,
+  listPublishedVariantSlugs,
 } from "@/lib/products";
 
 const SLUG = "pchelen-prashets-1kg";
@@ -45,4 +46,11 @@ test("a published product priced at zero is left out of every shop listing", asy
 
 test("a published product priced at zero has no product page", async () => {
   assert.equal(await getPublishedProductBySlug(SLUG), null);
+});
+
+test("a published product priced at zero is no longer named as another size of its group", async () => {
+  assert.deepEqual(
+    await listPublishedVariantSlugs("Пчелен прашец", "pchelen-prashets-500g"),
+    [],
+  );
 });

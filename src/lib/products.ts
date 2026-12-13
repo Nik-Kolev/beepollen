@@ -77,6 +77,9 @@ export const getPublishedProductBySlug = cache(async (slug: string) => {
       summary: true,
       description: true,
       variety: true,
+      seoTitle: true,
+      seoDescription: true,
+      productGroup: true,
       priceCents: true,
       stock: true,
       netWeightGrams: true,
@@ -99,3 +102,16 @@ export const getPublishedProductBySlug = cache(async (slug: string) => {
 export type ProductDetail = NonNullable<
   Awaited<ReturnType<typeof getPublishedProductBySlug>>
 >;
+
+export async function listPublishedVariantSlugs(
+  productGroup: string,
+  exceptSlug: string,
+) {
+  const variants = await prisma.product.findMany({
+    where: { productGroup, slug: { not: exceptSlug }, ...PUBLISHED },
+    orderBy: { sortOrder: "asc" },
+    select: { slug: true },
+  });
+
+  return variants.map(({ slug }) => slug);
+}

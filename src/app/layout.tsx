@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { FONT_VARIABLES } from "@/app/fonts";
-import { OPEN_GRAPH, SHOP_NAME, SITE_URL } from "@/lib/site";
+import { OPEN_GRAPH, SHOP_DESCRIPTION, SHOP_NAME, SITE_URL } from "@/lib/site";
 
 import "./globals.css";
 
@@ -11,7 +11,7 @@ export const metadata: Metadata = {
     default: SHOP_NAME,
     template: `%s | ${SHOP_NAME}`,
   },
-  description: "Lorem ipsum dolor sit amet, consectetur adipiscing elit.",
+  description: SHOP_DESCRIPTION,
   openGraph: OPEN_GRAPH,
 };
 
